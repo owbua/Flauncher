@@ -8,3 +8,4 @@ build/
 .kotlin/
 *.apk
 !/docs/**
+/dist/
