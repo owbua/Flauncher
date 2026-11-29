@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_label">Yauncher Home-Taste</string>
+    <string name="service_description">Öffnet Yauncher, wenn die Home-Taste die Amazon-Startseite anzeigen würde. Beobachtet nur, welcher Bildschirm vorne ist; liest keine Inhalte und sendet nichts.</string>
+
+    <string name="tile_system_settings">Einstellungen</string>
+    <string name="tile_yauncher_settings">Yauncher</string>
+    <string name="subtitle_system_settings">Fire TV Systemeinstellungen</string>
+    <string name="subtitle_yauncher_settings">Home-Taste, Darstellung und ausgeblendete Apps</string>
+    <string name="never_opened">Noch nicht geöffnet</string>
+    <string name="last_opened">Zuletzt geöffnet: %s</string>
+    <string name="hint_shelf">OK öffnen  ·  OK halten oder ☰ für Optionen</string>
+    <string name="hint_moving">Mit dem Steuerkreuz verschieben · OK zum Beenden</string>
+    <string name="no_apps">Keine Apps gefunden</string>
+    <string name="cannot_open">Konnte nicht geöffnet werden</string>
+    <string name="done">Erledigt</string>
+
+    <string name="action_open">Öffnen</string>
+    <string name="action_move">Verschieben</string>
+    <string name="action_hide">Ausblenden</string>
+    <string name="action_show">Einblenden</string>
+    <string name="action_app_info">App-Info</string>
+    <string name="action_uninstall">Deinstallieren</string>
+    <string name="action_cancel">Abbrechen</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="section_home_button">Home-Taste</string>
+    <string name="pref_redirect_home">Home-Taste öffnet Yauncher</string>
+    <string name="pref_redirect_home_sub">Ersetzt die Amazon-Startseite (sie blitzt evtl. kurz auf)</string>
+    <string name="pref_service">Bedienungshilfe-Dienst</string>
+    <string name="status_active">Aktiv</string>
+    <string name="status_inactive">Aus</string>
+    <string name="service_ok">Läuft – die Home-Taste wird umgeleitet</string>
+    <string name="service_enable_hint">OK drücken zum Einschalten</string>
+    <string name="pref_launch_on_wake">Yauncher nach Start und Standby zeigen</string>
+    <string name="pref_launch_on_wake_sub">Statt der Amazon-Startseite</string>
+    <string name="pref_back_on_amazon">Zurück auf Amazon-Startseite führt hierher</string>
+    <string name="pref_back_on_amazon_sub">Zurück-Taste auf der Amazon-Startseite öffnet Yauncher</string>
+    <string name="action_open_amazon_home">Amazon-Startseite öffnen</string>
+    <string name="action_open_amazon_home_sub">Bleibt, bis du eine andere App öffnest oder Zurück drückst</string>
+
+    <string name="section_appearance">Darstellung</string>
+    <string name="pref_background">Hintergrund</string>
+    <string name="pref_columns">Apps pro Reihe</string>
+    <string name="pref_labels_always">App-Namen immer anzeigen</string>
+    <string name="pref_clock">Uhr anzeigen</string>
+    <string name="pref_reduce_motion">Bewegung reduzieren</string>
+    <string name="pref_reduce_motion_sub">Kein wandernder Hintergrund, keine kippenden Symbole</string>
+    <string name="bg_dynamic">Dynamisch (App-Farben)</string>
+    <string name="bg_aurora">Polarlicht</string>
+    <string name="bg_midnight">Mitternacht</string>
+    <string name="bg_graphite">Graphit</string>
+    <string name="bg_ocean">Ozean</string>
+    <string name="bg_sunset">Sonnenuntergang</string>
+
+    <string name="section_apps">Apps</string>
+    <string name="hidden_apps">Ausgeblendete Apps</string>
+    <string name="hidden_apps_hint">OK blendet die App wieder ein</string>
+    <string name="no_hidden_apps">Keine ausgeblendeten Apps</string>
+    <string name="action_reset_order">Anordnung zurücksetzen</string>
+    <string name="action_reset_order_sub">Alle Apps alphabetisch sortieren</string>
+
+    <string name="section_about">Info</string>
+    <string name="about_text">Freie Software (GPL-3.0). Keine Werbung, keine Internet-Berechtigung, kein Tracking.</string>
+    <string name="about_credits_title">Danke</string>
+    <string name="about_credits">Home-Umleitung nach dem Ansatz von „Home on Fire“ von toolicious. Schrift: Inter (SIL OFL).</string>
+</resources>

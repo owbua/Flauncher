@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Yauncher beobachtet nur, wann die Amazon-Startseite in den Vordergrund kommt,
+  und öffnet dann sich selbst. KEYCODE_HOME wird von Fire OS vor allen Apps
+  abgefangen, daher ist das der einzige Weg ohne Root.
+  canRequestFilterKeyEvents: Zurück-Taste auf der Amazon-Startseite → Yauncher.
+  canRetrieveWindowContent: aktuelles Vordergrund-Paket live abfragen.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagRequestFilterKeyEvents|flagRetrieveInteractiveWindows"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/service_description"
+    android:notificationTimeout="50" />

@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.owbua.yauncher
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import android.graphics.Typeface
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.owbua.yauncher.data.AppColors
+import io.github.owbua.yauncher.data.AppEntry
+import io.github.owbua.yauncher.data.InternalTile
+import io.github.owbua.yauncher.ui.AppMenu
+import io.github.owbua.yauncher.ui.HomeScreen
+import io.github.owbua.yauncher.ui.SettingsScreen
+import io.github.owbua.yauncher.ui.YauncherTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Renders the launcher with fictional demo apps into docs/screenshots.
+ * Run: ./gradlew testDebugUnitTest --tests '*ScreenshotTest*'
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi")
+@OptIn(ExperimentalTestApi::class)
+class ScreenshotTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun demoApps(): List<AppEntry> {
+        val specs = listOf(
+            Triple("Flimmer", 0xFFE50914, 0xFF221F1F),
+            Triple("Röhre", 0xFFFF3D3D, 0xFF181818),
+            Triple("Klangwerk", 0xFF1ED760, 0xFF0B2E17),
+            Triple("Mediathek", 0xFF0A84FF, 0xFF002B5C),
+            Triple("Heimkino", 0xFF5E5CE6, 0xFF1B1446),
+            Triple("Jellyfisch", 0xFF8E5CF7, 0xFF00A4DC),
+            Triple("Kodiak", 0xFF17B2E7, 0xFF0F2540),
+            Triple("Wetter", 0xFF64D2FF, 0xFF2C5FA8),
+            Triple("Podcasts", 0xFFBF5AF2, 0xFF3B0F5C),
+            Triple("Fotos", 0xFFFFD60A, 0xFFFF375F),
+            Triple("Downloader", 0xFFFF9F0A, 0xFF3D2200),
+            Triple("VLC", 0xFFFF8800, 0xFF2B1600),
+            Triple("Sportschau", 0xFF30D158, 0xFF003D1A),
+        )
+        val apps = specs.map { (name, c1, c2) ->
+            AppEntry(
+                key = "demo.$name", label = name, packageName = "demo.$name", component = null,
+                leanback = true, banner = banner(name, c1.toInt(), c2.toInt()).asImageBitmap(), icon = null,
+                colors = AppColors(Color(c1), Color(c2), Color(c1).copy(alpha = 1f)),
+            )
+        }
+        val internal = listOf(
+            AppEntry(
+                InternalTile.SYSTEM_SETTINGS.key, "Einstellungen", null, null, true, null, null,
+                AppColors(Color(0xFF8E8E93), Color(0xFF3A3A3C), Color(0xFFD1D1D6)), InternalTile.SYSTEM_SETTINGS,
+            ),
+            AppEntry(
+                InternalTile.YAUNCHER_SETTINGS.key, "Yauncher", null, null, true, null, null,
+                AppColors(Color(0xFF5E6AD2), Color(0xFF1C2140), Color(0xFF9AA5FF)), InternalTile.YAUNCHER_SETTINGS,
+            ),
+        )
+        return apps + internal
+    }
+
+    private fun banner(text: String, c1: Int, c2: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader = LinearGradient(0f, 0f, 640f, 360f, c2, c1, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, 640f, 360f, p)
+        p.shader = null
+        p.color = Color.White.toArgb()
+        p.textSize = 76f
+        p.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        p.textAlign = Paint.Align.CENTER
+        c.drawText(text, 320f, 205f, p)
+        return bmp
+    }
+
+    private fun setUp(block: (LauncherState) -> Unit = {}): LauncherState {
+        lateinit var state: LauncherState
+        rule.activityRule.scenario.onActivity { state = LauncherState(it) }
+        state.prefs.reduceMotion = true
+        state.prefs.background = "dynamic"
+        state.replaceApps(demoApps())
+        block(state)
+        return state
+    }
+
+    private fun settle() {
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun home() {
+        val state = setUp()
+        rule.setContent { YauncherTheme { Box(Modifier.fillMaxSize()) { HomeScreen(state) } } }
+        settle()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        settle()
+        rule.onRoot().captureRoboImage("../docs/screenshots/home.png")
+    }
+
+    @Test
+    fun grid() {
+        val state = setUp()
+        rule.setContent { YauncherTheme { Box(Modifier.fillMaxSize()) { HomeScreen(state) } } }
+        settle()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionDown); pressKey(Key.DirectionRight) }
+        settle()
+        rule.onRoot().captureRoboImage("../docs/screenshots/grid.png")
+    }
+
+    @Test
+    fun menu() {
+        val state = setUp()
+        rule.setContent {
+            YauncherTheme {
+                Box(Modifier.fillMaxSize()) {
+                    HomeScreen(state)
+                    state.menuFor?.let { AppMenu(state, it) }
+                }
+            }
+        }
+        settle()
+        state.menuFor = state.visibleApps[0]
+        settle()
+        rule.onRoot().captureRoboImage("../docs/screenshots/menu.png")
+    }
+
+    @Test
+    fun settings() {
+        val state = setUp { it.settingsOpen = true }
+        rule.setContent {
+            YauncherTheme {
+                Box(Modifier.fillMaxSize()) {
+                    SettingsScreen(state)
+                }
+            }
+        }
+        settle()
+        rule.onRoot().captureRoboImage("../docs/screenshots/settings.png")
+    }
+}
