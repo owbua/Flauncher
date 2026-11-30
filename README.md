@@ -8,9 +8,9 @@ that actually takes you *home*.
 
 ![Top shelf](docs/screenshots/home.png)
 
-| Grid | Options | Settings |
+| Grid | Options | Remote buttons |
 |---|---|---|
-| ![Grid](docs/screenshots/grid.png) | ![Options](docs/screenshots/menu.png) | ![Settings](docs/screenshots/settings.png) |
+| ![Grid](docs/screenshots/grid.png) | ![Options](docs/screenshots/menu.png) | ![Remote buttons](docs/screenshots/settings-buttons.png) |
 
 <sub>Screenshots are rendered from the real UI with fictional demo apps.</sub>
 
@@ -21,9 +21,17 @@ that actually takes you *home*.
 - **Top shelf** – the first row shows the focused app large, with "last opened" info.
 - **Dynamic background** – a slowly drifting colour field taken from the focused app's
   colours, or one of five fixed backgrounds.
-- **Home button integration (built in)** – the remote's ⌂ Home button opens Yauncher
-  instead of the Amazon home screen. Also after boot and after standby.
-  No separate helper app needed.
+- **Home on Fire built in** – the complete Home button redirect of
+  [Home on Fire](https://github.com/toolicious/home-on-fire), with Yauncher as the fixed target:
+  - ⌂ Home opens Yauncher instead of the Amazon home screen, also after boot and standby.
+  - ↩ Back / ◉ OK on the Home icon of the Amazon home screen returns to Yauncher.
+  - Escape to Amazon home by holding ⌂ Home or pressing it twice (each can be switched off).
+  - Holding ☰ Menu opens Yauncher's settings – from Yauncher and from any Amazon screen.
+  - **Remote button mapping**: spare buttons with a key code (colour, number, channel, media)
+    open Yauncher, the Amazon home screen or any app instantly. **Branded buttons** (YouTube,
+    Netflix, Prime Video, ⊞ Apps, Live TV) are redirected to the app of your choice.
+  - Fire OS 7: loading screen that covers the system's 5 s app-switch delay (tunable).
+  - Log viewer with optional detailed logging for bug reports.
 - **Arrange your apps** – hold OK (or press ☰) on an app: open, move (tiles wiggle, move
   with the D-pad), hide, app info, uninstall.
 - **Hidden apps**, apps per row (4–6), clock, "always show names", reduce motion.
@@ -39,7 +47,9 @@ that actually takes you *home*.
 | Hold ◉ OK / ☰ Menu | Options for the app |
 | ↩ Back | Back to the first app |
 | ⌂ Home | Yauncher (from anywhere) – pressed on Yauncher: back to the first app |
-| Hold ⌂ Home | Fire TV quick settings (unchanged) |
+| Hold ⌂ Home | Amazon home screen (or quick settings, if the escape is switched off) |
+| ⌂ Home twice | Stay on the Amazon home screen |
+| Hold ☰ Menu | Yauncher settings (also from Amazon screens) |
 
 ## Installation
 
@@ -53,13 +63,21 @@ adb install -r yauncher.apk
 adb shell pm grant io.github.owbua.yauncher android.permission.WRITE_SECURE_SETTINGS
 ```
 
+Optional, but recommended on slow sticks – compile the app ahead of time once, so
+it is smooth from the first second instead of after a few days of background optimisation:
+
+```bash
+adb shell cmd package compile -m speed -f io.github.owbua.yauncher
+```
+
 Then open **Yauncher** from the Fire TV app list. With the permission granted, the
 Home button redirect switches itself on. Otherwise open **Yauncher → Settings →
 Accessibility service** and enable it there (on many Fire OS builds the system
 accessibility page is broken – that is what the `adb` grant is for).
 
-> Coming from [Home on Fire](https://github.com/toolicious/home-on-fire)? Disable or
-> uninstall it first – two redirects fighting over the Home button is no fun.
+> Coming from [Home on Fire](https://github.com/toolicious/home-on-fire)? Uninstall it –
+> Yauncher contains its redirect, and two redirects fighting over the Home button is no fun.
+> Button mappings have to be set up again in Yauncher (Settings → Home button → Remote buttons).
 
 ### ADB on the Fire TV
 
@@ -78,9 +96,10 @@ that is the price of not needing root.
 The service only looks at *which* app window is in front. It reads no screen
 content, stores nothing and sends nothing anywhere (the app has no internet permission).
 
-The approach was pioneered by [Home on Fire](https://github.com/toolicious/home-on-fire)
-by toolicious (GPL-3.0). Yauncher contains a much smaller variant of it, since the
-target is always Yauncher itself.
+The redirect service is taken from [Home on Fire](https://github.com/toolicious/home-on-fire)
+by toolicious (GPL-3.0) – `app/src/main/java/io/github/owbua/yauncher/home/*.java` – and
+adapted so the target is always Yauncher itself. All of its device-tested heuristics
+(Apps button, long-press panel, kids profile, Fire OS 7 app-switch lock …) are kept.
 
 ### Compatibility
 
@@ -88,6 +107,15 @@ target is always Yauncher itself.
 - **Fire OS 7**: should work, but the system delays any app started by the Home button
   by up to 5 seconds (no workaround without root).
 - **Vega OS** (newest Fire TV devices, not Android): not supported – no sideloading.
+
+## Performance
+
+Fire TV sticks have weak GPUs, so Yauncher is built to do as little per frame as possible:
+tiles and backgrounds are pre-rendered bitmaps (rounded corners, rim and gradients baked in),
+nothing animates while you are not pressing a button, a D-pad press only recomposes the two
+tiles involved, and the app ships a baseline profile so its code is compiled ahead of time.
+If it still feels slow, try **Settings → Reduce motion** and the `cmd package compile`
+command above.
 
 ## Building
 

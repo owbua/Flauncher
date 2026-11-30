@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -23,7 +22,8 @@ import androidx.compose.ui.test.pressKey
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.owbua.yauncher.data.AppColors
 import io.github.owbua.yauncher.data.AppEntry
-import io.github.owbua.yauncher.data.InternalTile
+import io.github.owbua.yauncher.data.AppRepository
+import io.github.owbua.yauncher.data.TileArt
 import io.github.owbua.yauncher.ui.AppMenu
 import io.github.owbua.yauncher.ui.HomeScreen
 import io.github.owbua.yauncher.ui.SettingsScreen
@@ -67,20 +67,11 @@ class ScreenshotTest {
         val apps = specs.map { (name, c1, c2) ->
             AppEntry(
                 key = "demo.$name", label = name, packageName = "demo.$name", component = null,
-                leanback = true, banner = banner(name, c1.toInt(), c2.toInt()).asImageBitmap(), icon = null,
+                leanback = true, tile = TileArt.fromBanner(banner(name, c1.toInt(), c2.toInt())),
                 colors = AppColors(Color(c1), Color(c2), Color(c1).copy(alpha = 1f)),
             )
         }
-        val internal = listOf(
-            AppEntry(
-                InternalTile.SYSTEM_SETTINGS.key, "Einstellungen", null, null, true, null, null,
-                AppColors(Color(0xFF8E8E93), Color(0xFF3A3A3C), Color(0xFFD1D1D6)), InternalTile.SYSTEM_SETTINGS,
-            ),
-            AppEntry(
-                InternalTile.YAUNCHER_SETTINGS.key, "Yauncher", null, null, true, null, null,
-                AppColors(Color(0xFF5E6AD2), Color(0xFF1C2140), Color(0xFF9AA5FF)), InternalTile.YAUNCHER_SETTINGS,
-            ),
-        )
+        val internal = AppRepository.internalEntries(rule.activity)
         return apps + internal
     }
 
@@ -102,7 +93,6 @@ class ScreenshotTest {
     private fun setUp(block: (LauncherState) -> Unit = {}): LauncherState {
         lateinit var state: LauncherState
         rule.activityRule.scenario.onActivity { state = LauncherState(it) }
-        state.prefs.reduceMotion = true
         state.prefs.background = "dynamic"
         state.replaceApps(demoApps())
         block(state)
@@ -163,5 +153,18 @@ class ScreenshotTest {
         }
         settle()
         rule.onRoot().captureRoboImage("../docs/screenshots/settings.png")
+    }
+
+    @Test
+    fun settingsHomeAndButtons() {
+        val state = setUp { it.settingsOpen = true }
+        rule.setContent { YauncherTheme { Box(Modifier.fillMaxSize()) { SettingsScreen(state) } } }
+        settle()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        settle()
+        rule.onRoot().captureRoboImage("../docs/screenshots/settings-home.png")
+        rule.onRoot().performKeyInput { repeat(6) { pressKey(Key.DirectionDown) }; pressKey(Key.DirectionCenter) }
+        settle()
+        rule.onRoot().captureRoboImage("../docs/screenshots/settings-buttons.png")
     }
 }

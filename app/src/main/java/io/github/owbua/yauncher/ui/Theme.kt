@@ -20,6 +20,9 @@ val Inter = FontFamily(
     Font(R.font.inter_bold, FontWeight.Bold),
 )
 
+/** "Reduce motion" setting: animations snap instead of spring. */
+val LocalReduceMotion = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 object Y {
     val base = Color(0xFF07080C)
     val text = Color(0xFFF5F5F7)

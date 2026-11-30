@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.owbua.yauncher.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,10 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -79,6 +79,8 @@ fun FocusRow(
     toggle: Boolean? = null,
     destructive: Boolean = false,
     focusRequester: FocusRequester? = null,
+    enabled: Boolean = true,
+    onMenu: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -93,7 +95,13 @@ fun FocusRow(
             .background(bg)
             .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
             .onFocusChanged { focused = it.isFocused }
-            .okClick(onClick)
+            .okClick { if (enabled) onClick() }
+            .let { m -> if (onMenu != null) m.onKeyEvent { ev ->
+                if (ev.key.nativeKeyCode != AndroidKeyEvent.KEYCODE_MENU) return@onKeyEvent false
+                if (ev.type == KeyEventType.KeyUp) onMenu()
+                true
+            } else m }
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
             .focusable()
             .padding(horizontal = 20.dp, vertical = if (subtitle != null) 12.dp else 15.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -165,3 +173,17 @@ fun SectionHeader(text: String) {
 }
 
 val ListSpacing = Arrangement.spacedBy(8.dp)
+
+/**
+ * Focuses [requester] once its node exists. Lazy lists attach their items a
+ * frame or two after the first composition, so a plain requestFocus() in a
+ * LaunchedEffect is often too early.
+ */
+suspend fun focusWhenReady(requester: FocusRequester, done: () -> Boolean = { false }) {
+    repeat(15) {
+        androidx.compose.runtime.withFrameNanos { }
+        if (done()) return
+        val ok = runCatching { requester.requestFocus(androidx.compose.ui.focus.FocusDirection.Enter) }.getOrDefault(false)
+        if (ok) return
+    }
+}

@@ -1,29 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.owbua.yauncher.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import io.github.owbua.yauncher.data.AppColors
 import io.github.owbua.yauncher.data.Backgrounds
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.sin
+import io.github.owbua.yauncher.data.TileArt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** The colour sets for the fixed wallpapers. */
 fun presetColors(name: String): AppColors? = when (name) {
@@ -35,67 +36,58 @@ fun presetColors(name: String): AppColors? = when (name) {
     else -> null
 }
 
+private fun DrawScope.drawBackdrop(img: ImageBitmap, alpha: Float) {
+    drawImage(
+        img,
+        srcOffset = IntOffset.Zero,
+        srcSize = IntSize(img.width, img.height),
+        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+        alpha = alpha,
+        filterQuality = FilterQuality.Low,
+    )
+}
+
 /**
- * Soft, slowly drifting colour field ("mesh gradient") behind everything.
- * Uses plain radial gradients – no RenderEffect blur, which Fire OS 8
- * (Android 11 / API 30) does not support.
+ * Soft colour field behind everything. Rendered once per colour set into a
+ * small bitmap ([TileArt.background]) and cross-faded on change, so a frame
+ * costs one bitmap draw instead of several full-screen gradient shaders.
+ * Updates are debounced: scrolling quickly through apps does not churn it.
  *
  * @param dim 0 = full colour (top shelf visible), 1 = darker (browsing the grid)
  */
 @Composable
-fun AmbientBackground(colors: AppColors, dim: Float, animate: Boolean, modifier: Modifier = Modifier) {
-    val spec = tween<Color>(durationMillis = 900)
-    val c1 by animateColorAsState(muted(colors.primary), spec, label = "c1")
-    val c2 by animateColorAsState(muted(colors.secondary), spec, label = "c2")
-    val c3 by animateColorAsState(muted(colors.accent), spec, label = "c3")
-    val dimA by animateFloatAsState(dim, tween(600), label = "dim")
+fun AmbientBackground(colors: AppColors, dim: Float, modifier: Modifier = Modifier) {
+    var current by remember { mutableStateOf(TileArt.background(colors)) }
+    var previous by remember { mutableStateOf<ImageBitmap?>(null) }
+    val fade = remember { Animatable(1f) }
 
-    val t = if (animate) {
-        val inf = rememberInfiniteTransition(label = "drift")
-        val v by inf.animateFloat(
-            0f, 1f,
-            infiniteRepeatable(tween(48_000, easing = LinearEasing), RepeatMode.Restart),
-            label = "t",
-        )
-        v
-    } else 0.12f
+    LaunchedEffect(colors) {
+        delay(180)
+        val next = withContext(Dispatchers.Default) { TileArt.background(colors) }
+        if (next === current) return@LaunchedEffect
+        previous = current
+        current = next
+        fade.snapTo(0f)
+        fade.animateTo(1f, tween(420))
+        previous = null
+    }
+    val dimA by animateFloatAsState(dim, tween(350), label = "dim")
 
     Canvas(modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val r = max(w, h)
-        val a = (t * 2 * PI).toFloat()
-        drawRect(Y.base)
-
-        fun blob(color: Color, cx: Float, cy: Float, radius: Float, alpha: Float) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    0f to color.copy(alpha = alpha),
-                    0.55f to color.copy(alpha = alpha * 0.35f),
-                    1f to Color.Transparent,
-                    center = Offset(cx, cy),
-                    radius = radius,
-                ),
-                radius = radius,
-                center = Offset(cx, cy),
-            )
-        }
-
-        blob(c2, w * (0.15f + 0.06f * cos(a)), h * (0.15f + 0.08f * sin(a)), r * 0.80f, 1f)
-        blob(c1, w * (0.80f + 0.07f * sin(a * 2)), h * (0.18f + 0.07f * cos(a)), r * 0.62f, 0.95f)
-        blob(c3, w * (0.45f + 0.10f * cos(a + 1.3f)), h * (0.62f + 0.06f * sin(a * 2 + 0.4f)), r * 0.48f, 0.55f)
-
-        // Legibility: darken towards the bottom where the grid lives.
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color.Transparent,
-                0.50f to Color.Black.copy(alpha = 0.15f),
-                1f to Color.Black.copy(alpha = 0.65f),
-            )
-        )
+        val prev = previous
+        val f = fade.value
+        if (prev != null && f < 1f) drawBackdrop(prev, 1f)
+        drawBackdrop(current, if (prev != null) f else 1f)
         if (dimA > 0f) drawRect(Color.Black.copy(alpha = 0.40f * dimA))
     }
 }
 
-/** Pull colours towards a darker, calmer version so text stays readable. */
-private fun muted(c: Color): Color = lerp(c, Color(0xFF0B0D12), 0.22f)
+/** Fixed dark backdrop for full-screen pages (settings). */
+@Composable
+fun StaticBackdrop(modifier: Modifier = Modifier) {
+    val img = remember { TileArt.background(presetColors(Backgrounds.GRAPHITE)!!) }
+    Canvas(modifier.fillMaxSize()) {
+        drawBackdrop(img, 1f)
+        drawRect(Color.Black.copy(alpha = 0.40f))
+    }
+}

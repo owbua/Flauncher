@@ -10,10 +10,12 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.palette.graphics.Palette
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -33,8 +35,8 @@ data class AppEntry(
     val packageName: String?,
     val component: ComponentName?,
     val leanback: Boolean,
-    val banner: ImageBitmap?,
-    val icon: ImageBitmap?,
+    /** Pre-rendered rounded tile (see [TileArt]). */
+    val tile: ImageBitmap,
     val colors: AppColors,
     val internal: InternalTile? = null,
     val isSystemApp: Boolean = false,
@@ -44,8 +46,9 @@ class AppRepository(private val context: Context) {
 
     private val pm: PackageManager = context.packageManager
 
-    /** Cache of decoded images, keyed by package + lastUpdateTime. */
-    private val cache = HashMap<String, Triple<ImageBitmap?, ImageBitmap?, AppColors>>()
+    /** Cache of rendered tiles, keyed by package + lastUpdateTime. */
+    private val cache = HashMap<String, Pair<ImageBitmap, AppColors>>()
+    private var internalCache: List<AppEntry>? = null
 
     suspend fun loadApps(): List<AppEntry> = withContext(Dispatchers.IO) {
         val self = context.packageName
@@ -65,8 +68,14 @@ class AppRepository(private val context: Context) {
         query(Intent.CATEGORY_LEANBACK_LAUNCHER, true)
         query(Intent.CATEGORY_LAUNCHER, false)
 
-        val apps = byPackage.values.mapNotNull { (ai, leanback) ->
-            runCatching { buildEntry(ai, leanback) }.getOrNull()
+        // Decode + render in parallel; this is the slow part of a cold start.
+        val workers = Dispatchers.Default.limitedParallelism(4)
+        val apps = coroutineScope {
+            byPackage.values.map { (ai, leanback) ->
+                async(workers) {
+                    runCatching { buildEntry(ai, leanback) }.getOrNull()
+                }
+            }.awaitAll().filterNotNull()
         }
 
         apps + internalTiles()
@@ -77,12 +86,22 @@ class AppRepository(private val context: Context) {
         @Suppress("DEPRECATION")
         val pi = pm.getPackageInfo(pkg, 0)
         val cacheKey = "$pkg@${pi.lastUpdateTime}"
-        val (banner, icon, colors) = cache.getOrPut(cacheKey) {
+        val cached = synchronized(cache) { cache[cacheKey] }
+        val (tile, colors) = cached ?: run {
             val bannerDrawable: Drawable? = ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm)
-            val bannerBmp = bannerDrawable?.let { renderBanner(it) }
-            val iconBmp = if (bannerBmp == null) renderIcon(ai.loadIcon(pm)) else null
-            val colors = extractColors(bannerBmp ?: iconBmp)
-            Triple(bannerBmp?.asImageBitmap(), iconBmp?.asImageBitmap(), colors)
+            val result = if (bannerDrawable != null) {
+                // Only the small baked tile is kept; the banner bitmap may be shared
+                // with the resource cache, so it is not recycled here.
+                val bmp = renderBanner(bannerDrawable)
+                val colors = extractColors(bmp)
+                TileArt.fromBanner(bmp) to colors
+            } else {
+                val iconDrawable = ai.loadIcon(pm)
+                val colors = extractColors(iconDrawable.toBitmap(96, 96, Bitmap.Config.ARGB_8888))
+                TileArt.fromIcon(iconDrawable, colors) to colors
+            }
+            synchronized(cache) { cache[cacheKey] = result }
+            result
         }
         val isSystem = (ai.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
         return AppEntry(
@@ -91,8 +110,7 @@ class AppRepository(private val context: Context) {
             packageName = pkg,
             component = ComponentName(pkg, ai.name),
             leanback = leanback,
-            banner = banner,
-            icon = icon,
+            tile = tile,
             colors = colors,
             isSystemApp = isSystem,
         )
@@ -103,13 +121,12 @@ class AppRepository(private val context: Context) {
         // huge banner does not waste memory; the hero card shows it at ~400dp.
         val w0 = if (d.intrinsicWidth > 0) d.intrinsicWidth else 640
         val h0 = if (d.intrinsicHeight > 0) d.intrinsicHeight else 360
-        val scale = minOf(1f, 960f / max(w0, 1))
+        val scale = minOf(1f, 640f / max(w0, 1))
         val w = (w0 * scale).roundToInt().coerceAtLeast(16)
         val h = (h0 * scale).roundToInt().coerceAtLeast(9)
         return d.toBitmap(w, h, Bitmap.Config.ARGB_8888)
     }
 
-    private fun renderIcon(d: Drawable): Bitmap = d.toBitmap(192, 192, Bitmap.Config.ARGB_8888)
 
     private fun extractColors(bmp: Bitmap?): AppColors {
         if (bmp == null) return DEFAULT_COLORS
@@ -121,24 +138,8 @@ class AppRepository(private val context: Context) {
         return AppColors(Color(primary), Color(secondary), Color(accent))
     }
 
-    private fun internalTiles(): List<AppEntry> {
-        val settingsLabel = context.getString(io.github.owbua.yauncher.R.string.tile_system_settings)
-        val yauncherLabel = context.getString(io.github.owbua.yauncher.R.string.tile_yauncher_settings)
-        return listOf(
-            AppEntry(
-                key = InternalTile.SYSTEM_SETTINGS.key, label = settingsLabel, packageName = null,
-                component = null, leanback = true, banner = null, icon = null,
-                colors = AppColors(Color(0xFF8E8E93), Color(0xFF3A3A3C), Color(0xFFD1D1D6)),
-                internal = InternalTile.SYSTEM_SETTINGS,
-            ),
-            AppEntry(
-                key = InternalTile.YAUNCHER_SETTINGS.key, label = yauncherLabel, packageName = null,
-                component = null, leanback = true, banner = null, icon = null,
-                colors = AppColors(Color(0xFF5E6AD2), Color(0xFF1C2140), Color(0xFF9AA5FF)),
-                internal = InternalTile.YAUNCHER_SETTINGS,
-            ),
-        )
-    }
+    private fun internalTiles(): List<AppEntry> =
+        internalCache ?: internalEntries(context).also { internalCache = it }
 
     /** Builds the intent that starts [app]. */
     fun launchIntent(app: AppEntry): Intent? {
@@ -151,6 +152,20 @@ class AppRepository(private val context: Context) {
 
     companion object {
         val DEFAULT_COLORS = AppColors(Color(0xFF3B4A8C), Color(0xFF1C2140), Color(0xFF7F8CFF))
+
+        /** The two built-in tiles (system settings, Yauncher settings). */
+        fun internalEntries(context: Context): List<AppEntry> {
+            fun entry(t: InternalTile, label: Int, colors: AppColors) = AppEntry(
+                key = t.key, label = context.getString(label), packageName = null, component = null,
+                leanback = true, tile = TileArt.internal(context, t, colors), colors = colors, internal = t,
+            )
+            return listOf(
+                entry(InternalTile.SYSTEM_SETTINGS, io.github.owbua.yauncher.R.string.tile_system_settings,
+                    AppColors(Color(0xFF8E8E93), Color(0xFF3A3A3C), Color(0xFFD1D1D6))),
+                entry(InternalTile.YAUNCHER_SETTINGS, io.github.owbua.yauncher.R.string.tile_yauncher_settings,
+                    AppColors(Color(0xFF5E6AD2), Color(0xFF1C2140), Color(0xFF9AA5FF))),
+            )
+        }
     }
 }
 

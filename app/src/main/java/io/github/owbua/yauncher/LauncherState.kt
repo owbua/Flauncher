@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.owbua.yauncher
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Intent
@@ -9,10 +11,8 @@ import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import io.github.owbua.yauncher.data.AppEntry
 import io.github.owbua.yauncher.data.AppRepository

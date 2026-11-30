@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -36,7 +35,7 @@ import io.github.owbua.yauncher.data.InternalTile
 @Composable
 fun AppMenu(state: LauncherState, app: AppEntry) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(app.key) { runCatching { first.requestFocus() } }
+    LaunchedEffect(app.key) { focusWhenReady(first) }
 
     Box(
         Modifier
@@ -46,21 +45,13 @@ fun AppMenu(state: LauncherState, app: AppEntry) {
     ) {
         Row(
             Modifier
-                .shadow(40.dp, RoundedCornerShape(30.dp), clip = false)
                 .clip(RoundedCornerShape(30.dp))
                 .background(Color(0xFF1C1C1E))
                 .padding(36.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                AppArtwork(
-                    app,
-                    Modifier
-                        .size(320.dp, 180.dp)
-                        .shadow(28.dp, RoundedCornerShape(16.dp), clip = false)
-                        .clip(RoundedCornerShape(16.dp)),
-                    iconSize = 80.dp,
-                )
+                AppArtwork(app, Modifier.size(320.dp, 180.dp))
                 Spacer(Modifier.height(18.dp))
                 Text(
                     app.label,

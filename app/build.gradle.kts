@@ -13,8 +13,8 @@ android {
         // Fire OS 6 = API 25, Fire OS 7 = API 28, Fire OS 8 = API 30
         minSdk = 25
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -76,6 +76,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.palette:palette-ktx:1.0.0")
+    // Installs the baseline profile on sideloaded installs (AOT-compiles hot code).
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.compose.ui:ui-tooling-preview")
 

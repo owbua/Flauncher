@@ -18,11 +18,6 @@ class Prefs(context: Context) {
     private val sp: SharedPreferences =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    // --- Home button ---------------------------------------------------------
-    var redirectHome by bool(KEY_REDIRECT_HOME, true)
-    var backOnAmazonHome by bool(KEY_BACK_ON_AMAZON, true)
-    var launchOnWake by bool(KEY_LAUNCH_ON_WAKE, true)
-
     // --- Appearance ----------------------------------------------------------
     var background by string(KEY_BACKGROUND, Backgrounds.DYNAMIC)
     var columns by int(KEY_COLUMNS, 5)
@@ -59,6 +54,7 @@ class Prefs(context: Context) {
         sp.getStringSet(key, emptySet()).orEmpty().toSet()
     ) { v -> sp.edit { putStringSet(key, v) } }
 
+    /** A Compose-observable value that writes through to storage. */
     class Backed<T>(initial: T, private val write: (T) -> Unit) {
         private var state by mutableStateOf(initial)
         operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): T = state
@@ -70,9 +66,6 @@ class Prefs(context: Context) {
 
     companion object {
         const val FILE = "yauncher"
-        const val KEY_REDIRECT_HOME = "redirect_home"
-        const val KEY_BACK_ON_AMAZON = "back_on_amazon_home"
-        const val KEY_LAUNCH_ON_WAKE = "launch_on_wake"
         const val KEY_BACKGROUND = "background"
         const val KEY_COLUMNS = "columns"
         const val KEY_SHOW_CLOCK = "show_clock"

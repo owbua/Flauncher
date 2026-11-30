@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.owbua.yauncher.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,178 +19,187 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.owbua.yauncher.BuildConfig
 import io.github.owbua.yauncher.LauncherState
 import io.github.owbua.yauncher.R
 import io.github.owbua.yauncher.data.Backgrounds
 import io.github.owbua.yauncher.data.InternalTile
-import io.github.owbua.yauncher.home.AccessibilityToggle
+import io.github.owbua.yauncher.data.Prefs
+import io.github.owbua.yauncher.home.AccessibilityHelper
+import io.github.owbua.yauncher.home.ButtonLearning
+import io.github.owbua.yauncher.home.RedirectPrefs
+import io.github.owbua.yauncher.home.Slot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-private enum class Page { MAIN, HIDDEN }
+private sealed class Page {
+    data object Main : Page()
+    data object Hidden : Page()
+    data object Home : Page()
+    data object Buttons : Page()
+    data class Mapping(val index: Int) : Page()
+    /** Pick an app for a new mapping (index = null) or for an existing one. */
+    data class PickApp(val index: Int?) : Page()
+    data object Loader : Page()
+    data object Log : Page()
+}
+
+private fun Page.parent(): Page? = when (this) {
+    Page.Main -> null
+    Page.Hidden, Page.Home -> Page.Main
+    Page.Buttons, Page.Loader, Page.Log -> Page.Home
+    is Page.Mapping -> Page.Buttons
+    is Page.PickApp -> if (index == null) Page.Buttons else Page.Mapping(index)
+}
+
+/** Compose-observable view of the redirect settings (stored by [RedirectPrefs]). */
+private class RedirectSettings(ctx: Context) {
+    private val p = RedirectPrefs(ctx)
+    var hijack by Prefs.Backed(p.isHijackEnabled) { p.isHijackEnabled = it }
+    var launchOnBoot by Prefs.Backed(p.launchOnBoot) { p.launchOnBoot = it }
+    var escapeLongPress by Prefs.Backed(p.isEscapeLongPress) { p.isEscapeLongPress = it }
+    var escapeDoublePress by Prefs.Backed(p.isEscapeDoublePress) { p.isEscapeDoublePress = it }
+    var menuLongPress by Prefs.Backed(p.isMenuLongPressLaunch) { p.isMenuLongPressLaunch = it }
+    var buttonsEnabled by Prefs.Backed(p.isLaunchKeyEnabled) { p.isLaunchKeyEnabled = it }
+    var verbose by Prefs.Backed(p.isVerboseLogging) { p.isVerboseLogging = it }
+    var maskBlack by Prefs.Backed(p.isMaskBlackScreen) { p.isMaskBlackScreen = it }
+    var maskHold by Prefs.Backed(p.maskHoldMs) { p.maskHoldMs = it }
+    var maskFade by Prefs.Backed(p.maskFadeMs) { p.maskFadeMs = it }
+    var maskGrace by Prefs.Backed(p.maskGraceMs) { p.maskGraceMs = it }
+}
+
+private val FIRE_OS_7_OR_OLDER = Build.VERSION.SDK_INT <= 28
 
 @Composable
 fun SettingsScreen(state: LauncherState) {
     val context = LocalContext.current
-    var page by remember { mutableStateOf(Page.MAIN) }
+    var page by remember { mutableStateOf<Page>(Page.Main) }
+    val rs = remember { RedirectSettings(context) }
+
     BackHandler {
-        if (page != Page.MAIN) page = Page.MAIN else state.settingsOpen = false
+        when {
+            ButtonLearning.learning != null -> ButtonLearning.cancel()
+            ButtonLearning.pendingWarning != null -> ButtonLearning.dismissWarning()
+            else -> page.parent()?.let { page = it } ?: run { state.settingsOpen = false }
+        }
     }
 
     val yauncherTile = state.allApps.firstOrNull { it.internal == InternalTile.YAUNCHER_SETTINGS }
+    val title = when (page) {
+        Page.Main -> stringResource(R.string.settings_title)
+        Page.Hidden -> stringResource(R.string.hidden_apps)
+        Page.Home -> stringResource(R.string.section_home_button)
+        Page.Buttons, is Page.Mapping -> stringResource(R.string.page_buttons)
+        is Page.PickApp -> stringResource(R.string.page_pick_app)
+        Page.Loader -> stringResource(R.string.page_loader)
+        Page.Log -> stringResource(R.string.page_log)
+    }
 
     Box(Modifier.fillMaxSize()) {
-        AmbientBackground(
-            colors = presetColors(Backgrounds.GRAPHITE)!!,
-            dim = 1f,
-            animate = false,
-        )
+        StaticBackdrop()
         Row(Modifier.fillMaxSize()) {
-            // Left: big artwork, like the tvOS settings app.
             Column(
                 Modifier
-                    .weight(0.42f)
+                    .weight(0.38f)
                     .fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                verticalArrangement = Arrangement.Center,
             ) {
                 if (yauncherTile != null) {
-                    AppArtwork(
-                        yauncherTile,
-                        Modifier
-                            .size(260.dp, 146.dp)
-                            .shadow(26.dp, RoundedCornerShape(18.dp), clip = false)
-                            .clip(RoundedCornerShape(18.dp)),
-                        iconSize = 70.dp,
-                    )
+                    AppArtwork(yauncherTile, Modifier.size(240.dp, 135.dp))
                 }
                 Spacer(Modifier.height(22.dp))
-                Text(
-                    if (page == Page.MAIN) stringResource(R.string.settings_title) else stringResource(R.string.hidden_apps),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Y.text,
-                )
+                Text(title, style = MaterialTheme.typography.headlineMedium, color = Y.text, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Yauncher ${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Y.textFaint,
-                    textAlign = TextAlign.Center,
                 )
             }
             Box(
                 Modifier
-                    .weight(0.58f)
+                    .weight(0.62f)
                     .fillMaxHeight()
                     .padding(end = 58.dp)
             ) {
-                when (page) {
-                    Page.MAIN -> MainPage(state, context) { page = Page.HIDDEN }
-                    Page.HIDDEN -> HiddenPage(state)
+                val go: (Page) -> Unit = { page = it }
+                when (val p = page) {
+                    Page.Main -> MainPage(state, rs, go)
+                    Page.Hidden -> HiddenPage(state)
+                    Page.Home -> HomePage(state, rs, go)
+                    Page.Buttons -> ButtonsPage(rs, go)
+                    is Page.Mapping -> MappingPage(p.index, go)
+                    is Page.PickApp -> PickAppPage(state, p.index, go)
+                    Page.Loader -> LoaderPage(rs)
+                    Page.Log -> LogPage(rs)
                 }
             }
         }
+        ButtonLearning.pendingWarning?.let { (_, pkg) -> ContentAppWarning(pkg) }
     }
 }
 
+/** A settings list whose first row gets focus when the page opens. */
 @Composable
-private fun MainPage(state: LauncherState, context: Context, openHidden: () -> Unit) {
-    val prefs = state.prefs
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-
-    // Re-evaluated on every resume (e.g. after coming back from system settings).
-    val tick = state.resumeTick
-    val serviceOn = remember(tick, prefs.redirectHome) { AccessibilityToggle.isEnabled(context) }
-    val canWrite = remember(tick) { AccessibilityToggle.canWriteSecureSettings(context) }
-    var refresh by remember { mutableStateOf(0) }
-    val serviceOnNow = remember(serviceOn, refresh) { AccessibilityToggle.isEnabled(context) }
-
-    fun enableService() {
-        if (AccessibilityToggle.setEnabled(context, true)) {
-            refresh++
-            return
-        }
-        // No WRITE_SECURE_SETTINGS: try the system page (often broken on Fire OS).
-        val ok = runCatching {
-            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.isSuccess
-        if (!ok) Toast.makeText(context, AccessibilityToggle.adbGrantCommand(context), Toast.LENGTH_LONG).show()
-    }
-
+private fun SettingsList(key: Any, content: LazyListScope.(first: FocusRequester) -> Unit) {
+    val first = remember(key) { FocusRequester() }
+    LaunchedEffect(key) { focusWhenReady(first) }
     LazyColumn(
         contentPadding = PaddingValues(top = 48.dp, bottom = 64.dp),
         verticalArrangement = ListSpacing,
-    ) {
+    ) { content(first) }
+}
+
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun MainPage(state: LauncherState, rs: RedirectSettings, go: (Page) -> Unit) {
+    val context = LocalContext.current
+    val prefs = state.prefs
+    val serviceOn = rememberServiceOn(state)
+
+    SettingsList(Page.Main) { first ->
         item { SectionHeader(stringResource(R.string.section_home_button)) }
         item {
             FocusRow(
-                stringResource(R.string.pref_redirect_home),
-                subtitle = stringResource(R.string.pref_redirect_home_sub),
-                toggle = prefs.redirectHome,
+                stringResource(R.string.section_home_button),
+                subtitle = when {
+                    !rs.hijack -> stringResource(R.string.status_inactive)
+                    serviceOn -> stringResource(R.string.service_ok)
+                    else -> stringResource(R.string.service_off_hint)
+                },
+                value = if (rs.hijack && serviceOn) stringResource(R.string.status_active) else stringResource(R.string.status_inactive),
                 focusRequester = first,
-            ) {
-                prefs.redirectHome = !prefs.redirectHome
-                if (prefs.redirectHome && !serviceOnNow) enableService()
-                refresh++
-            }
-        }
-        item {
-            val status = if (serviceOnNow) stringResource(R.string.status_active) else stringResource(R.string.status_inactive)
-            val sub = when {
-                serviceOnNow -> stringResource(R.string.service_ok)
-                canWrite -> stringResource(R.string.service_enable_hint)
-                else -> AccessibilityToggle.adbGrantCommand(context)
-            }
-            FocusRow(stringResource(R.string.pref_service), subtitle = sub, value = status) {
-                if (serviceOnNow) {
-                    if (!AccessibilityToggle.setEnabled(context, false)) {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }
-                    }
-                } else enableService()
-                refresh++
-            }
-        }
-        item {
-            FocusRow(
-                stringResource(R.string.pref_launch_on_wake),
-                subtitle = stringResource(R.string.pref_launch_on_wake_sub),
-                toggle = prefs.launchOnWake,
-            ) { prefs.launchOnWake = !prefs.launchOnWake }
-        }
-        item {
-            FocusRow(
-                stringResource(R.string.pref_back_on_amazon),
-                subtitle = stringResource(R.string.pref_back_on_amazon_sub),
-                toggle = prefs.backOnAmazonHome,
-            ) { prefs.backOnAmazonHome = !prefs.backOnAmazonHome }
+            ) { go(Page.Home) }
         }
         item {
             FocusRow(
@@ -199,10 +213,7 @@ private fun MainPage(state: LauncherState, context: Context, openHidden: () -> U
 
         item { SectionHeader(stringResource(R.string.section_appearance)) }
         item {
-            FocusRow(
-                stringResource(R.string.pref_background),
-                value = backgroundName(context, prefs.background),
-            ) {
+            FocusRow(stringResource(R.string.pref_background), value = backgroundName(context, prefs.background)) {
                 val all = Backgrounds.ALL
                 prefs.background = all[(all.indexOf(prefs.background) + 1).mod(all.size)]
             }
@@ -218,9 +229,7 @@ private fun MainPage(state: LauncherState, context: Context, openHidden: () -> U
             }
         }
         item {
-            FocusRow(stringResource(R.string.pref_clock), toggle = prefs.showClock) {
-                prefs.showClock = !prefs.showClock
-            }
+            FocusRow(stringResource(R.string.pref_clock), toggle = prefs.showClock) { prefs.showClock = !prefs.showClock }
         }
         item {
             FocusRow(
@@ -232,10 +241,7 @@ private fun MainPage(state: LauncherState, context: Context, openHidden: () -> U
 
         item { SectionHeader(stringResource(R.string.section_apps)) }
         item {
-            FocusRow(
-                stringResource(R.string.hidden_apps),
-                value = state.hiddenApps.size.toString(),
-            ) { openHidden() }
+            FocusRow(stringResource(R.string.hidden_apps), value = state.hiddenApps.size.toString()) { go(Page.Hidden) }
         }
         item {
             FocusRow(
@@ -248,36 +254,366 @@ private fun MainPage(state: LauncherState, context: Context, openHidden: () -> U
         }
 
         item { SectionHeader(stringResource(R.string.section_about)) }
+        item { FocusRow("Yauncher ${BuildConfig.VERSION_NAME}", subtitle = stringResource(R.string.about_text)) {} }
+        item { FocusRow(stringResource(R.string.about_credits_title), subtitle = stringResource(R.string.about_credits)) {} }
+    }
+}
+
+@Composable
+private fun rememberServiceOn(state: LauncherState): Boolean {
+    val context = LocalContext.current
+    val tick = state.resumeTick
+    return remember(tick, ButtonLearning.version) { AccessibilityHelper.isOurServiceEnabled(context) }
+}
+
+@Composable
+private fun HomePage(state: LauncherState, rs: RedirectSettings, go: (Page) -> Unit) {
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    val tick = state.resumeTick
+    val serviceOn = remember(tick, refresh) { AccessibilityHelper.isOurServiceEnabled(context) }
+    val canWrite = remember(tick) { AccessibilityHelper.hasWriteSecureSettings(context) }
+
+    fun openA11ySettings() {
+        val ok = runCatching {
+            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+        if (!ok) Toast.makeText(context, adbGrant(context), Toast.LENGTH_LONG).show()
+    }
+    fun enableService() {
+        if (!AccessibilityHelper.enableOurService(context)) openA11ySettings()
+        refresh++
+    }
+
+    SettingsList(Page.Home) { first ->
         item {
             FocusRow(
-                "Yauncher ${BuildConfig.VERSION_NAME}",
-                subtitle = stringResource(R.string.about_text),
-            ) {}
+                stringResource(R.string.pref_redirect_home),
+                subtitle = stringResource(R.string.pref_redirect_home_sub),
+                toggle = rs.hijack,
+                focusRequester = first,
+            ) {
+                rs.hijack = !rs.hijack
+                if (rs.hijack && !serviceOn) enableService()
+            }
         }
         item {
             FocusRow(
-                stringResource(R.string.about_credits_title),
-                subtitle = stringResource(R.string.about_credits),
-            ) {}
+                stringResource(R.string.pref_service),
+                subtitle = when {
+                    serviceOn -> stringResource(R.string.service_ok)
+                    canWrite -> stringResource(R.string.service_enable_hint)
+                    else -> adbGrant(context)
+                },
+                value = if (serviceOn) stringResource(R.string.status_active) else stringResource(R.string.status_inactive),
+            ) {
+                if (serviceOn) {
+                    if (!AccessibilityHelper.disableOurService(context)) openA11ySettings()
+                    refresh++
+                } else enableService()
+            }
+        }
+        item {
+            FocusRow(
+                stringResource(R.string.pref_launch_on_wake),
+                subtitle = stringResource(R.string.pref_launch_on_wake_sub),
+                toggle = rs.launchOnBoot,
+                enabled = rs.hijack,
+            ) { rs.launchOnBoot = !rs.launchOnBoot }
+        }
+
+        item { SectionHeader(stringResource(R.string.section_escape)) }
+        item {
+            FocusRow(
+                stringResource(R.string.pref_escape_long),
+                subtitle = stringResource(R.string.pref_escape_long_sub),
+                toggle = rs.escapeLongPress,
+                enabled = rs.hijack,
+            ) { rs.escapeLongPress = !rs.escapeLongPress }
+        }
+        item {
+            FocusRow(
+                stringResource(R.string.pref_escape_double),
+                subtitle = stringResource(R.string.pref_escape_double_sub),
+                toggle = rs.escapeDoublePress,
+                enabled = rs.hijack,
+            ) { rs.escapeDoublePress = !rs.escapeDoublePress }
+        }
+        item {
+            FocusRow(
+                stringResource(R.string.pref_menu_lp),
+                subtitle = stringResource(R.string.pref_menu_lp_sub),
+                toggle = rs.menuLongPress,
+            ) { rs.menuLongPress = !rs.menuLongPress }
+        }
+
+        item { SectionHeader(stringResource(R.string.section_more)) }
+        item {
+            FocusRow(
+                stringResource(R.string.page_buttons),
+                subtitle = stringResource(R.string.page_buttons_sub),
+                value = if (rs.buttonsEnabled) stringResource(R.string.status_active) else stringResource(R.string.status_inactive),
+            ) { go(Page.Buttons) }
+        }
+        if (FIRE_OS_7_OR_OLDER) {
+            item {
+                FocusRow(stringResource(R.string.page_loader), subtitle = stringResource(R.string.page_loader_sub)) {
+                    go(Page.Loader)
+                }
+            }
+        }
+        item {
+            FocusRow(stringResource(R.string.page_log), subtitle = stringResource(R.string.page_log_sub)) { go(Page.Log) }
+        }
+    }
+}
+
+@Composable
+private fun ButtonsPage(rs: RedirectSettings, go: (Page) -> Unit) {
+    val context = LocalContext.current
+    val v = ButtonLearning.version // re-read bindings when they change
+    val learning = ButtonLearning.learning
+    val maps = remember(v) { ButtonLearning.customMaps(context) }
+
+    SettingsList(Page.Buttons) { first ->
+        item {
+            FocusRow(
+                stringResource(R.string.pref_buttons_enabled),
+                subtitle = stringResource(R.string.pref_buttons_enabled_sub),
+                toggle = rs.buttonsEnabled,
+                focusRequester = first,
+            ) { rs.buttonsEnabled = !rs.buttonsEnabled }
+        }
+        item { SectionHeader(stringResource(R.string.section_fixed_buttons)) }
+        item {
+            FocusRow(
+                stringResource(R.string.slot_launcher),
+                subtitle = stringResource(R.string.slot_hint),
+                value = remember(v, learning) { ButtonLearning.describe(context, Slot.Launcher) },
+                onMenu = { ButtonLearning.clear(context, Slot.Launcher) },
+            ) { ButtonLearning.start(context, Slot.Launcher) }
+        }
+        item {
+            FocusRow(
+                stringResource(R.string.slot_amazon),
+                subtitle = stringResource(R.string.slot_hint),
+                value = remember(v, learning) { ButtonLearning.describe(context, Slot.Amazon) },
+                onMenu = { ButtonLearning.clear(context, Slot.Amazon) },
+            ) { ButtonLearning.start(context, Slot.Amazon) }
+        }
+        item { SectionHeader(stringResource(R.string.section_custom_buttons)) }
+        maps.forEachIndexed { i, m ->
+            if (m.app.isEmpty()) return@forEachIndexed
+            item(key = "map$i") {
+                FocusRow(
+                    stringResource(R.string.mapping_title, ButtonLearning.appLabel(context, m.app)),
+                    value = remember(v, learning) { ButtonLearning.describe(context, Slot.Custom(i)) },
+                ) { go(Page.Mapping(i)) }
+            }
+        }
+        item {
+            FocusRow(
+                stringResource(R.string.mapping_add),
+                subtitle = stringResource(R.string.mapping_add_sub),
+            ) { go(Page.PickApp(null)) }
+        }
+        item {
+            Text(
+                stringResource(R.string.buttons_explainer),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Y.textFaint,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MappingPage(index: Int, go: (Page) -> Unit) {
+    val context = LocalContext.current
+    val v = ButtonLearning.version
+    val learning = ButtonLearning.learning
+    val map = remember(v) { ButtonLearning.customMaps(context).getOrNull(index) }
+    if (map == null) {
+        LaunchedEffect(Unit) { go(Page.Buttons) }
+        return
+    }
+    val slot = Slot.Custom(index)
+    SettingsList(Page.Mapping(index)) { first ->
+        item {
+            FocusRow(
+                stringResource(R.string.mapping_button),
+                subtitle = stringResource(R.string.mapping_button_sub),
+                value = remember(v, learning) { ButtonLearning.describe(context, slot) },
+                focusRequester = first,
+            ) { ButtonLearning.start(context, slot) }
+        }
+        item {
+            FocusRow(
+                stringResource(R.string.mapping_app),
+                value = ButtonLearning.appLabel(context, map.app),
+            ) { go(Page.PickApp(index)) }
+        }
+        item {
+            FocusRow(stringResource(R.string.mapping_remove), destructive = true) {
+                ButtonLearning.removeCustom(context, index)
+                go(Page.Buttons)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickAppPage(state: LauncherState, index: Int?, go: (Page) -> Unit) {
+    val context = LocalContext.current
+    val apps = remember(state.allApps) {
+        state.allApps.filter { it.packageName != null }.sortedBy { it.label.lowercase() }
+    }
+    SettingsList(Page.PickApp(index)) { first ->
+        items(apps, key = { it.key }) { app ->
+            FocusRow(app.label, focusRequester = if (app == apps.first()) first else null) {
+                val pkg = app.packageName ?: return@FocusRow
+                if (index == null) {
+                    val slot = ButtonLearning.addCustom(context, pkg)
+                    if (slot != null) {
+                        go(Page.Mapping(slot.index))
+                        ButtonLearning.start(context, slot)
+                    } else go(Page.Buttons)
+                } else {
+                    ButtonLearning.changeCustomApp(context, index, pkg)
+                    go(Page.Mapping(index))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoaderPage(rs: RedirectSettings) {
+    fun next(cur: Int, steps: List<Int>) = steps.firstOrNull { it > cur } ?: steps.first()
+    SettingsList(Page.Loader) { first ->
+        item {
+            Text(
+                stringResource(R.string.page_loader_sub),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Y.textFaint,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+        }
+        item {
+            FocusRow(stringResource(R.string.loader_black), toggle = rs.maskBlack, focusRequester = first) {
+                rs.maskBlack = !rs.maskBlack
+            }
+        }
+        item {
+            FocusRow(stringResource(R.string.loader_hold), value = "${rs.maskHold} ms") {
+                rs.maskHold = next(rs.maskHold, listOf(0, 300, 500, 700, 1000, 1500, 2000))
+            }
+        }
+        item {
+            FocusRow(stringResource(R.string.loader_fade), value = "${rs.maskFade} ms") {
+                rs.maskFade = next(rs.maskFade, listOf(0, 100, 200, 300, 500))
+            }
+        }
+        item {
+            FocusRow(stringResource(R.string.loader_grace), value = "${rs.maskGrace} ms") {
+                rs.maskGrace = next(rs.maskGrace, listOf(0, 100, 250, 500, 1000))
+            }
+        }
+        item {
+            FocusRow(stringResource(R.string.loader_reset)) {
+                rs.maskHold = RedirectPrefs.DEFAULT_MASK_HOLD
+                rs.maskFade = RedirectPrefs.DEFAULT_MASK_FADE
+                rs.maskGrace = RedirectPrefs.DEFAULT_MASK_GRACE
+            }
+        }
+    }
+}
+
+@Composable
+private fun LogPage(rs: RedirectSettings) {
+    var reload by remember { mutableIntStateOf(0) }
+    val lines by produceState(initialValue = emptyList<String>(), reload) {
+        value = withContext(Dispatchers.IO) { readOwnLog() }
+    }
+    SettingsList(Page.Log) { first ->
+        item {
+            FocusRow(
+                stringResource(R.string.log_verbose),
+                subtitle = stringResource(R.string.log_verbose_sub),
+                toggle = rs.verbose,
+                focusRequester = first,
+            ) { rs.verbose = !rs.verbose }
+        }
+        item { FocusRow(stringResource(R.string.log_reload)) { reload++ } }
+        // Chunks of lines, each focusable so the D-pad can scroll through the log.
+        val chunks = lines.asReversed().chunked(8)
+        items(chunks.size) { i ->
+            Text(
+                chunks[i].joinToString("\n"),
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                color = Y.textDim,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0x14FFFFFF))
+                    .focusable()
+                    .padding(10.dp),
+            )
+        }
+    }
+}
+
+/** Tail of our own log (own-UID lines need no permission). Nothing leaves the device. */
+private fun readOwnLog(): List<String> = try {
+    val p = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-v", "time", "Yauncher:V", "*:S"))
+    p.inputStream.bufferedReader().readLines()
+        .filter { !it.startsWith("---------") }
+        .takeLast(400)
+} catch (e: Exception) {
+    listOf("logcat: ${e.message}")
+}
+
+@Composable
+private fun ContentAppWarning(pkg: String) {
+    val context = LocalContext.current
+    val label = remember(pkg) { ButtonLearning.windowName(context, pkg) }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(pkg) { focusWhenReady(first) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.75f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier
+                .width(520.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(Color(0xFF1C1C1E))
+                .padding(32.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(stringResource(R.string.warn_title), style = MaterialTheme.typography.headlineMedium, color = Y.text)
+            Text(stringResource(R.string.warn_msg, label), style = MaterialTheme.typography.bodyLarge, color = Y.textDim)
+            Spacer(Modifier.height(8.dp))
+            FocusRow(stringResource(R.string.warn_add), focusRequester = first) { ButtonLearning.confirmWarning(context) }
+            FocusRow(stringResource(R.string.action_cancel)) { ButtonLearning.dismissWarning() }
         }
     }
 }
 
 @Composable
 private fun HiddenPage(state: LauncherState) {
-    val first = remember { FocusRequester() }
     val hidden = state.hiddenApps
-    LaunchedEffect(hidden.size) { runCatching { first.requestFocus() } }
     if (hidden.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.no_hidden_apps), style = MaterialTheme.typography.titleMedium, color = Y.textDim)
         }
         return
     }
-    LazyColumn(
-        contentPadding = PaddingValues(top = 48.dp, bottom = 64.dp),
-        verticalArrangement = ListSpacing,
-    ) {
+    SettingsList(hidden.size) { first ->
         item { SectionHeader(stringResource(R.string.hidden_apps_hint)) }
         items(hidden, key = { it.key }) { app ->
             FocusRow(
@@ -288,6 +624,9 @@ private fun HiddenPage(state: LauncherState) {
         }
     }
 }
+
+private fun adbGrant(ctx: Context) =
+    "adb shell pm grant ${ctx.packageName} android.permission.WRITE_SECURE_SETTINGS"
 
 private fun backgroundName(context: Context, key: String): String = context.getString(
     when (key) {

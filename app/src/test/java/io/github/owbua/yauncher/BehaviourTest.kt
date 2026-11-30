@@ -25,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi")
 @OptIn(ExperimentalTestApi::class)
 class BehaviourTest {
@@ -32,9 +33,11 @@ class BehaviourTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
+    private val blank = androidx.compose.ui.graphics.ImageBitmap(16, 9)
+
     private fun app(name: String) = AppEntry(
         key = name, label = name, packageName = name, component = null, leanback = true,
-        banner = null, icon = null, colors = AppColors(Color.Red, Color.Blue, Color.Green),
+        tile = blank, colors = AppColors(Color.Red, Color.Blue, Color.Green),
     )
 
     private val apps = listOf("Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf").map(::app)
