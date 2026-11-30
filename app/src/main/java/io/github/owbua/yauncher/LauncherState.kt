@@ -26,7 +26,7 @@ import io.github.owbua.yauncher.home.HomeRedirectService
 enum class Direction { LEFT, RIGHT, UP, DOWN }
 
 const val VPN_APP = "com.tailscale.ipn"
-private const val SETTINGS_BYPASS_MS = 5_000L
+private const val SETTINGS_ARRIVAL_WINDOW_MS = 4_000L
 
 /** UI state + actions of the launcher. Owned by [MainActivity]. */
 class LauncherState(private val activity: Activity) {
@@ -139,9 +139,10 @@ class LauncherState(private val activity: Activity) {
             return
         }
         // The menu lives inside Amazon's launcher: keep the Home redirect from
-        // replacing it with Yauncher right away (same bypass as the escape gestures).
-        if (viaAmazonLauncher) HomeRedirectService.requestBypass(SETTINGS_BYPASS_MS)
-        if (!start(intent, null) && viaAmazonLauncher) HomeRedirectService.requestBypass(0)
+        // replacing it with Yauncher right away – for this one arrival only, so ⌂ Home
+        // pressed in the menu still leads back to Yauncher.
+        if (viaAmazonLauncher) HomeRedirectService.allowNextAmazonHome(SETTINGS_ARRIVAL_WINDOW_MS)
+        if (!start(intent, null) && viaAmazonLauncher) HomeRedirectService.allowNextAmazonHome(0)
     }
 
     fun openWifiSettings() {

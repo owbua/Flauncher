@@ -28,6 +28,12 @@ import io.github.owbua.yauncher.ui.AppMenu
 import io.github.owbua.yauncher.ui.HomeScreen
 import io.github.owbua.yauncher.ui.SettingsScreen
 import io.github.owbua.yauncher.ui.YauncherTheme
+import io.github.owbua.yauncher.ui.drawVpn
+import io.github.owbua.yauncher.ui.drawWifi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -197,5 +203,23 @@ class ScreenshotTest {
         rule.onRoot().performKeyInput { repeat(4) { pressKey(Key.DirectionRight) }; pressKey(Key.DirectionUp) }
         settle()
         rule.onRoot().captureRoboImage("../docs/screenshots/statusbar.png")
+    }
+
+    @Test
+    fun vpnIcons() {
+        rule.setContent {
+            YauncherTheme {
+                androidx.compose.foundation.layout.Row(
+                    Modifier.background(androidx.compose.ui.graphics.Color(0xFF2B3A5C)).padding(24.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(32.dp),
+                ) {
+                    androidx.compose.foundation.Canvas(Modifier.size(96.dp)) { drawVpn(androidx.compose.ui.graphics.Color.White, active = false) }
+                    androidx.compose.foundation.Canvas(Modifier.size(96.dp)) { drawVpn(androidx.compose.ui.graphics.Color.White, active = true) }
+                    androidx.compose.foundation.Canvas(Modifier.size(96.dp)) { drawWifi(androidx.compose.ui.graphics.Color.White, 2) }
+                }
+            }
+        }
+        settle()
+        rule.onRoot().captureRoboImage("build/screenshots/vpn-icons.png")
     }
 }

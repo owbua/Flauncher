@@ -34,7 +34,8 @@ that actually takes you *home*.
   - Log viewer with optional detailed logging for bug reports.
 - **Arrange your apps** – hold OK (or press ☰) on an app: open, move (tiles wiggle, move
   with the D-pad), hide, app info, uninstall.
-- **Status icons next to the clock** (▲ from the first row): VPN (lit while a VPN is up,
+- **Status icons next to the clock** (▲ from the first row): VPN (closed lock + green tick when
+  connected, open lock + red cross when not;
   opens Tailscale), Wi-Fi with signal bars / Ethernet (opens the network settings) and a
   gear for the Fire TV settings.
 - **Hidden apps**, apps per row (4–6), clock, "always show names", reduce motion.

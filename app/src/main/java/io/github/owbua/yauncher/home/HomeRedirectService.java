@@ -622,6 +622,21 @@ public class HomeRedirectService extends AccessibilityService {
         bypassUntil = System.currentTimeMillis() + ms;
     }
 
+    /** Yauncher: until when the next Amazon-home arrival is let through once. */
+    private static volatile long allowArrivalUntil = 0L;
+    /** How long the let-through arrival keeps the redirect quiet (duplicate events). */
+    private static final long ALLOWED_ARRIVAL_QUIET_MS = 1_200L;
+
+    /**
+     * Yauncher addition: let exactly the next Amazon-home arrival through (within
+     * {@code ms}), e.g. when Yauncher itself opens the settings menu that lives in the
+     * Amazon launcher. Unlike {@link #requestBypass} a Home press right after works
+     * normally again.
+     */
+    public static void allowNextAmazonHome(long ms) {
+        allowArrivalUntil = System.currentTimeMillis() + ms;
+    }
+
     /** True while the system has this service bound. */
     public static boolean isRunning() {
         return sInstance != null;
@@ -1112,6 +1127,12 @@ public class HomeRedirectService extends AccessibilityService {
             return;
         }
 
+        if (now < allowArrivalUntil) {
+            allowArrivalUntil = 0L;
+            bypassUntil = now + ALLOWED_ARRIVAL_QUIET_MS;
+            Log.i(TAG, "Amazon home arrival allowed once (opened by Yauncher)");
+            return;
+        }
         if (now < bypassUntil) return;
 
         // This window serves two purposes at once, which is why turning the gesture off
@@ -2181,10 +2202,15 @@ public class HomeRedirectService extends AccessibilityService {
     private void maybeInferHomePress(android.graphics.Rect b, boolean wasDpadDriven,
                                      CharSequence viewId) {
         android.graphics.Rect cached = cachedHomeTabBounds;
-        if (cached == null) return;
-        boolean matchesHomeTab =
-                Math.abs(b.centerX() - cached.centerX()) <= TAB_MATCH_TOLERANCE_PX
+        // Yauncher: the Home tab is also recognised by its view id. With Yauncher in
+        // front almost all the time the Amazon home screen is hardly ever shown long
+        // enough to capture the tab's bounds, which left this inference dead (Home
+        // pressed inside the settings menu of the Amazon launcher did nothing).
+        boolean idMatches = viewId != null && isHomeTabViewId(viewId.toString());
+        boolean boundsMatch = cached != null
+                && Math.abs(b.centerX() - cached.centerX()) <= TAB_MATCH_TOLERANCE_PX
                 && Math.abs(b.centerY() - cached.centerY()) <= TAB_MATCH_TOLERANCE_PX;
+        boolean matchesHomeTab = idMatches || boundsMatch;
         if (!matchesHomeTab) return;
         // The Apps screen focuses its first tab, "For you", when it comes up. That tab sits
         // exactly where the home screen has its Home tab. Once Fire OS 8.1.8.2 let the Home

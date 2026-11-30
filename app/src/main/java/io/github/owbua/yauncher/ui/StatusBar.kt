@@ -163,7 +163,7 @@ private fun StatusIcon(
 // --- hand-drawn icons (24x24 grid) -------------------------------------------
 
 /** Wi-Fi fan; [level] -1 = offline (all dim with a slash), 0..3 = bright arcs. */
-private fun DrawScope.drawWifi(color: Color, level: Int) {
+internal fun DrawScope.drawWifi(color: Color, level: Int) {
     val u = size.width / 24f
     val center = Offset(12f * u, 19.5f * u)
     val dim = color.copy(alpha = 0.3f)
@@ -190,20 +190,40 @@ private fun DrawScope.drawEthernet(color: Color) {
     for (i in 0..3) drawRect(color, Offset((7.5f + i * 2.5f) * u, 8.5f * u), Size(1.4f * u, 3f * u))
 }
 
-/** Padlock: closed and bright while a VPN is up, open and dim otherwise. */
-private fun DrawScope.drawVpn(color: Color, active: Boolean) {
+/**
+ * Padlock with a status badge. Connected: closed lock, green badge with a tick.
+ * Not connected: open lock (shackle swung up), red badge with a cross – readable
+ * from the sofa without having to compare brightness.
+ */
+internal fun DrawScope.drawVpn(color: Color, active: Boolean) {
     val u = size.width / 24f
-    val c = if (active) color else color.copy(alpha = 0.45f)
-    val r = 5f * u
-    val shackleLeft = 7f * u
-    val lift = if (active) 0f else 2.5f * u
+    val r = 4.6f * u
+    val left = 6.4f * u
+    val stroke = 2.2f * u
+    // open lock: shackle lifted and only anchored on the left
+    val lift = if (active) 0f else 3.2f * u
+    val top = 3.2f * u - lift
     drawArc(
-        c, startAngle = 180f, sweepAngle = 180f, useCenter = false,
-        topLeft = Offset(shackleLeft, 3.5f * u - lift), size = Size(2 * r, 2 * r),
-        style = Stroke(width = 2.2f * u, cap = StrokeCap.Round),
+        color, startAngle = 180f, sweepAngle = 180f, useCenter = false,
+        topLeft = Offset(left, top), size = Size(2 * r, 2 * r),
+        style = Stroke(width = stroke, cap = StrokeCap.Round),
     )
-    drawLine(c, Offset(shackleLeft, 8.5f * u - lift), Offset(shackleLeft, 11f * u), strokeWidth = 2.2f * u)
-    drawLine(c, Offset(shackleLeft + 2 * r, 8.5f * u - lift), Offset(shackleLeft + 2 * r, 11f * u), strokeWidth = 2.2f * u)
-    drawRoundRect(c, Offset(4.5f * u, 10.5f * u), Size(15f * u, 10.5f * u), CornerRadius(2.2f * u))
-    if (active) drawCircle(Y.positive, radius = 2.6f * u, center = Offset(19.5f * u, 19.5f * u))
+    drawLine(color, Offset(left, top + r), Offset(left, 11f * u), strokeWidth = stroke)
+    drawLine(color, Offset(left + 2 * r, top + r), Offset(left + 2 * r, if (active) 11f * u else top + r + 1.2f * u),
+        strokeWidth = stroke, cap = StrokeCap.Round)
+    drawRoundRect(color, Offset(3.6f * u, 10.5f * u), Size(13.6f * u, 10.2f * u), CornerRadius(2.2f * u))
+
+    // status badge bottom-right
+    val c = Offset(18.6f * u, 17.6f * u)
+    val br = 5.2f * u
+    drawCircle(if (active) Y.positive else Color(0xFFFF453A), radius = br, center = c)
+    val w = 1.7f * u
+    if (active) {
+        drawLine(Color.White, Offset(c.x - 2.4f * u, c.y + 0.1f * u), Offset(c.x - 0.6f * u, c.y + 1.9f * u), strokeWidth = w, cap = StrokeCap.Round)
+        drawLine(Color.White, Offset(c.x - 0.6f * u, c.y + 1.9f * u), Offset(c.x + 2.6f * u, c.y - 1.8f * u), strokeWidth = w, cap = StrokeCap.Round)
+    } else {
+        val d = 2.0f * u
+        drawLine(Color.White, Offset(c.x - d, c.y - d), Offset(c.x + d, c.y + d), strokeWidth = w, cap = StrokeCap.Round)
+        drawLine(Color.White, Offset(c.x + d, c.y - d), Offset(c.x - d, c.y + d), strokeWidth = w, cap = StrokeCap.Round)
+    }
 }
