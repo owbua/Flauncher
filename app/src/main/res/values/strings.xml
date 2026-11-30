@@ -126,4 +126,5 @@
     <string name="loader_caption_loading">Opening Yauncher…</string>
     <string name="loader_caption_loading_app">Loading app…</string>
     <string name="loader_caption_ready">Ready</string>
+    <string name="app_not_installed">%1$s is not installed</string>
 </resources>

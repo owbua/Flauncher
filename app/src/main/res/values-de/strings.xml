@@ -125,4 +125,5 @@
     <string name="loader_caption_loading">Yauncher wird geöffnet …</string>
     <string name="loader_caption_loading_app">App wird geladen …</string>
     <string name="loader_caption_ready">Bereit</string>
+    <string name="app_not_installed">%1$s ist nicht installiert</string>
 </resources>

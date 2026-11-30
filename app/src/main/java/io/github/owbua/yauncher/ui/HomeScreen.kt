@@ -204,13 +204,14 @@ fun HomeScreen(state: LauncherState) {
             }
         }
 
-        if (prefs.showClock) {
-            Clock(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 26.dp, end = SidePadding)
-            )
-        }
+        StatusBar(
+            state = state,
+            canFocus = !overlayOpen && state.movingKey == null,
+            showClock = prefs.showClock,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 20.dp, end = SidePadding - 8.dp),
+        )
 
         if (state.movingKey != null) {
             Text(

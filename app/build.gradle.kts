@@ -13,8 +13,8 @@ android {
         // Fire OS 6 = API 25, Fire OS 7 = API 28, Fire OS 8 = API 30
         minSdk = 25
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.3.0"
     }
 
     signingConfigs {

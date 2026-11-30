@@ -188,4 +188,14 @@ class ScreenshotTest {
         settle()
         rule.onRoot().captureRoboImage("build/screenshots/walk-3.png")
     }
+
+    @Test
+    fun statusBar() {
+        val state = setUp()
+        rule.setContent { YauncherTheme { Box(Modifier.fillMaxSize()) { HomeScreen(state) } } }
+        settle()
+        rule.onRoot().performKeyInput { repeat(4) { pressKey(Key.DirectionRight) }; pressKey(Key.DirectionUp) }
+        settle()
+        rule.onRoot().captureRoboImage("../docs/screenshots/statusbar.png")
+    }
 }

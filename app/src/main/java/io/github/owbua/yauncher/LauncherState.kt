@@ -20,8 +20,11 @@ import io.github.owbua.yauncher.data.InternalTile
 import io.github.owbua.yauncher.data.Prefs
 import io.github.owbua.yauncher.data.arrange
 import io.github.owbua.yauncher.home.HomeLauncher
+import io.github.owbua.yauncher.home.SystemScreens
 
 enum class Direction { LEFT, RIGHT, UP, DOWN }
+
+const val VPN_APP = "com.tailscale.ipn"
 
 /** UI state + actions of the launcher. Owned by [MainActivity]. */
 class LauncherState(private val activity: Activity) {
@@ -88,7 +91,7 @@ class LauncherState(private val activity: Activity) {
         when (app.internal) {
             InternalTile.YAUNCHER_SETTINGS -> { settingsOpen = true; return }
             InternalTile.SYSTEM_SETTINGS -> {
-                start(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), null)
+                openSystemSettings()
                 return
             }
             null -> Unit
@@ -125,6 +128,30 @@ class LauncherState(private val activity: Activity) {
         val pkg = app.packageName ?: return
         @Suppress("DEPRECATION")
         start(Intent(Intent.ACTION_UNINSTALL_PACKAGE, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), null)
+    }
+
+    /** Fire TV settings – resolved past the Amazon launcher, see [SystemScreens]. */
+    fun openSystemSettings() {
+        val i = SystemScreens.settingsIntent(activity)
+        if (i == null) Toast.makeText(activity, R.string.cannot_open, Toast.LENGTH_SHORT).show() else start(i, null)
+    }
+
+    fun openWifiSettings() {
+        val i = SystemScreens.wifiIntent(activity)
+        if (i == null) Toast.makeText(activity, R.string.cannot_open, Toast.LENGTH_SHORT).show() else start(i, null)
+    }
+
+    /** The VPN app (Tailscale by default). */
+    fun openVpnApp() {
+        val pkg = VPN_APP
+        val pm = activity.packageManager
+        val i = (pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg))
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (i == null) {
+            Toast.makeText(activity, activity.getString(R.string.app_not_installed, "Tailscale"), Toast.LENGTH_SHORT).show()
+        } else if (start(i, null)) {
+            prefs.markLaunched(pkg)
+        }
     }
 
     fun openAmazonHome() {
