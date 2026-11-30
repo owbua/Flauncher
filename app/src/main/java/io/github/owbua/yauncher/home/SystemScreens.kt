@@ -20,7 +20,24 @@ object SystemScreens {
 
     private const val AMAZON_LAUNCHER = HomeLauncher.AMAZON_LAUNCHER
 
-    /** Fire TV settings, landing on a page as close to the root as possible. */
+    /**
+     * The top-level settings menu. On the current Fire TV UI that menu is a
+     * section of the Amazon launcher itself, so the caller has to tell the Home
+     * redirect to leave this one arrival alone ([HomeRedirectService.requestBypass]).
+     * Returns the intent and whether it targets the Amazon launcher.
+     */
+    fun rootSettingsIntent(ctx: Context): Pair<Intent, Boolean>? {
+        @Suppress("DEPRECATION")
+        val target = ctx.packageManager.queryIntentActivities(Intent(Settings.ACTION_SETTINGS), 0)
+            .firstOrNull { it.activityInfo.exported } ?: return settingsIntent(ctx)?.let { it to false }
+        val pkg = target.activityInfo.packageName
+        val intent = Intent(Settings.ACTION_SETTINGS)
+            .setComponent(ComponentName(pkg, target.activityInfo.name))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return intent to (pkg == AMAZON_LAUNCHER)
+    }
+
+    /** A settings sub-page that never passes through the Amazon launcher. */
     fun settingsIntent(ctx: Context): Intent? = resolve(
         ctx,
         Settings.ACTION_DEVICE_INFO_SETTINGS,
@@ -28,7 +45,6 @@ object SystemScreens {
         Settings.ACTION_DISPLAY_SETTINGS,
         Settings.ACTION_DATE_SETTINGS,
         Settings.ACTION_APPLICATION_SETTINGS,
-        Settings.ACTION_SETTINGS, // plain Android TV devices
     )
 
     fun wifiIntent(ctx: Context): Intent? = resolve(

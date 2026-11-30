@@ -21,10 +21,12 @@ import io.github.owbua.yauncher.data.Prefs
 import io.github.owbua.yauncher.data.arrange
 import io.github.owbua.yauncher.home.HomeLauncher
 import io.github.owbua.yauncher.home.SystemScreens
+import io.github.owbua.yauncher.home.HomeRedirectService
 
 enum class Direction { LEFT, RIGHT, UP, DOWN }
 
 const val VPN_APP = "com.tailscale.ipn"
+private const val SETTINGS_BYPASS_MS = 5_000L
 
 /** UI state + actions of the launcher. Owned by [MainActivity]. */
 class LauncherState(private val activity: Activity) {
@@ -130,10 +132,16 @@ class LauncherState(private val activity: Activity) {
         start(Intent(Intent.ACTION_UNINSTALL_PACKAGE, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), null)
     }
 
-    /** Fire TV settings – resolved past the Amazon launcher, see [SystemScreens]. */
+    /** The top-level Fire TV settings menu, see [SystemScreens.rootSettingsIntent]. */
     fun openSystemSettings() {
-        val i = SystemScreens.settingsIntent(activity)
-        if (i == null) Toast.makeText(activity, R.string.cannot_open, Toast.LENGTH_SHORT).show() else start(i, null)
+        val (intent, viaAmazonLauncher) = SystemScreens.rootSettingsIntent(activity) ?: run {
+            Toast.makeText(activity, R.string.cannot_open, Toast.LENGTH_SHORT).show()
+            return
+        }
+        // The menu lives inside Amazon's launcher: keep the Home redirect from
+        // replacing it with Yauncher right away (same bypass as the escape gestures).
+        if (viaAmazonLauncher) HomeRedirectService.requestBypass(SETTINGS_BYPASS_MS)
+        if (!start(intent, null) && viaAmazonLauncher) HomeRedirectService.requestBypass(0)
     }
 
     fun openWifiSettings() {
