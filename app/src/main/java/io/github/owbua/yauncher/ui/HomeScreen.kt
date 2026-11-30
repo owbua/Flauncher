@@ -39,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -186,7 +185,6 @@ fun HomeScreen(state: LauncherState) {
                         index = index,
                         m = m,
                         focusedKey = focusedKey,
-                        focusedRow = focusedRow,
                         requester = requesters.getOrPut(app.key) { FocusRequester() },
                         moving = moving == app.key,
                         canFocus = !overlayOpen && (moving == null || moving == app.key),
@@ -243,7 +241,6 @@ private fun GridCell(
     index: Int,
     m: GridMetrics,
     focusedKey: State<String?>,
-    focusedRow: State<Int>,
     requester: FocusRequester,
     moving: Boolean,
     canFocus: Boolean,
@@ -265,13 +262,6 @@ private fun GridCell(
     )
     // Only this cell's own facts are derived, so it recomposes only when they change.
     val isFocused by remember(app.key) { derivedStateOf { focusedKey.value == app.key } }
-    val rowAlphaTarget by remember(row) {
-        derivedStateOf {
-            val fr = focusedRow.value
-            if (row < fr - 1) 0f else if (row < fr) 0.45f else 1f
-        }
-    }
-    val rowAlpha = animateFloatAsState(rowAlphaTarget, tween(260), label = "rowAlpha")
 
     AppTile(
         app = app,
@@ -286,11 +276,7 @@ private fun GridCell(
         onOptions = { state.menuFor = app },
         modifier = Modifier
             .offset { pos.value }
-            .zIndex(if (isFocused || moving) 2f else 0f)
-            .graphicsLayer {
-                alpha = rowAlpha.value
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            },
+            .zIndex(if (isFocused || moving) 2f else 0f),
     )
 }
 
@@ -339,19 +325,16 @@ private fun TopShelfLayer(
             .fillMaxSize()
             .graphicsLayer {
                 alpha = shelfAlpha.value
-                compositingStrategy = CompositingStrategy.ModulateAlpha
             }
     ) {
         previous?.let { p ->
             ShelfContent(p, shelfTop, screenWidth, Modifier.graphicsLayer {
                 alpha = 1f - fade.value
-                compositingStrategy = CompositingStrategy.ModulateAlpha
             })
         }
         shown?.let { s ->
             ShelfContent(s, shelfTop, screenWidth, Modifier.graphicsLayer {
                 alpha = fade.value
-                compositingStrategy = CompositingStrategy.ModulateAlpha
                 translationX = (1f - fade.value) * with(density) { 14.dp.toPx() }
             })
         }

@@ -167,4 +167,25 @@ class ScreenshotTest {
         settle()
         rule.onRoot().captureRoboImage("../docs/screenshots/settings-buttons.png")
     }
+
+    /** Walks across the whole grid, reloading the app list half-way like a package change does. */
+    @Test
+    fun walkthrough() {
+        val state = setUp()
+        rule.setContent { YauncherTheme { Box(Modifier.fillMaxSize()) { HomeScreen(state) } } }
+        settle()
+        rule.onRoot().performKeyInput { repeat(3) { pressKey(Key.DirectionRight) }; pressKey(Key.DirectionDown) }
+        settle()
+        rule.onRoot().captureRoboImage("build/screenshots/walk-1.png")
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionDown); pressKey(Key.DirectionLeft) }
+        settle()
+        state.replaceApps(demoApps()) // fresh instances, same keys (package broadcast reload)
+        settle()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionUp); repeat(2) { pressKey(Key.DirectionLeft) } }
+        settle()
+        rule.onRoot().captureRoboImage("build/screenshots/walk-2.png")
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionDown); pressKey(Key.DirectionRight) }
+        settle()
+        rule.onRoot().captureRoboImage("build/screenshots/walk-3.png")
+    }
 }
