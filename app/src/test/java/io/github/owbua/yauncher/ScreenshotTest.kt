@@ -30,6 +30,7 @@ import io.github.owbua.yauncher.ui.SettingsScreen
 import io.github.owbua.yauncher.ui.YauncherTheme
 import io.github.owbua.yauncher.ui.drawVpn
 import io.github.owbua.yauncher.ui.drawWifi
+import io.github.owbua.yauncher.ui.drawUpdates
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -216,6 +217,7 @@ class ScreenshotTest {
                     androidx.compose.foundation.Canvas(Modifier.size(96.dp)) { drawVpn(androidx.compose.ui.graphics.Color.White, active = false) }
                     androidx.compose.foundation.Canvas(Modifier.size(96.dp)) { drawVpn(androidx.compose.ui.graphics.Color.White, active = true) }
                     androidx.compose.foundation.Canvas(Modifier.size(96.dp)) { drawWifi(androidx.compose.ui.graphics.Color.White, 2) }
+                    androidx.compose.foundation.Canvas(Modifier.size(96.dp)) { drawUpdates(androidx.compose.ui.graphics.Color.White, 3) }
                 }
             }
         }

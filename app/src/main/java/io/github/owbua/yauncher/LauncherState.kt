@@ -21,6 +21,7 @@ import io.github.owbua.yauncher.data.Prefs
 import io.github.owbua.yauncher.data.arrange
 import io.github.owbua.yauncher.home.HomeLauncher
 import io.github.owbua.yauncher.home.SystemScreens
+import io.github.owbua.yauncher.home.ObtainiumUpdates
 import io.github.owbua.yauncher.home.HomeRedirectService
 
 enum class Direction { LEFT, RIGHT, UP, DOWN }
@@ -161,6 +162,19 @@ class LauncherState(private val activity: Activity) {
         } else if (start(i, null)) {
             prefs.markLaunched(pkg)
         }
+    }
+
+    /** Obtainium (Play-less app updater), regular or F-Droid build. */
+    fun openObtainium() {
+        val pm = activity.packageManager
+        val intent = listOf(ObtainiumUpdates.PACKAGE, ObtainiumUpdates.PACKAGE + ".fdroid").firstNotNullOfOrNull { pkg ->
+            pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
+        }?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (intent == null) {
+            Toast.makeText(activity, activity.getString(R.string.app_not_installed, "Obtainium"), Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (start(intent, null)) ObtainiumUpdates.onObtainiumOpened(activity)
     }
 
     fun openAmazonHome() {

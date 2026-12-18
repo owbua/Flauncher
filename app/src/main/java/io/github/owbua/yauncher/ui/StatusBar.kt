@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -39,6 +40,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +49,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.owbua.yauncher.LauncherState
 import io.github.owbua.yauncher.R
+import io.github.owbua.yauncher.home.ObtainiumUpdates
 import kotlinx.coroutines.launch
 
 /** What the network icons show. */
@@ -118,6 +122,13 @@ fun StatusBar(state: LauncherState, canFocus: Boolean, showClock: Boolean, modif
             Spacer(Modifier.width(18.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Only shown while Obtainium reports updates.
+            val context = LocalContext.current
+            LaunchedEffect(Unit) { ObtainiumUpdates.load(context) }
+            val updates = ObtainiumUpdates.count
+            if (updates > 0) {
+                StatusIcon(canFocus, onClick = state::openObtainium) { tint -> drawUpdates(tint, updates) }
+            }
             StatusIcon(canFocus, onClick = state::openVpnApp) { tint ->
                 drawVpn(tint, active = net.vpn)
             }
@@ -225,5 +236,34 @@ internal fun DrawScope.drawVpn(color: Color, active: Boolean) {
         val d = 2.0f * u
         drawLine(Color.White, Offset(c.x - d, c.y - d), Offset(c.x + d, c.y + d), strokeWidth = w, cap = StrokeCap.Round)
         drawLine(Color.White, Offset(c.x + d, c.y - d), Offset(c.x - d, c.y + d), strokeWidth = w, cap = StrokeCap.Round)
+    }
+}
+
+/** Download arrow into a tray, with a blue badge carrying the number of updates. */
+internal fun DrawScope.drawUpdates(color: Color, count: Int) {
+    val u = size.width / 24f
+    val w = 2.2f * u
+    // arrow
+    drawLine(color, Offset(10f * u, 2.5f * u), Offset(10f * u, 13f * u), strokeWidth = w, cap = StrokeCap.Round)
+    drawLine(color, Offset(5.8f * u, 9f * u), Offset(10f * u, 13.2f * u), strokeWidth = w, cap = StrokeCap.Round)
+    drawLine(color, Offset(14.2f * u, 9f * u), Offset(10f * u, 13.2f * u), strokeWidth = w, cap = StrokeCap.Round)
+    // tray
+    drawLine(color, Offset(2.5f * u, 14.5f * u), Offset(2.5f * u, 19.5f * u), strokeWidth = w, cap = StrokeCap.Round)
+    drawLine(color, Offset(2.5f * u, 19.5f * u), Offset(17.5f * u, 19.5f * u), strokeWidth = w, cap = StrokeCap.Round)
+    drawLine(color, Offset(17.5f * u, 19.5f * u), Offset(17.5f * u, 17f * u), strokeWidth = w, cap = StrokeCap.Round)
+    // badge
+    val c = Offset(18.8f * u, 6.2f * u)
+    val r = 5.4f * u
+    drawCircle(Y.accent, radius = r, center = c)
+    val label = if (count > 9) "9+" else count.toString()
+    drawIntoCanvas { canvas ->
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = android.graphics.Color.WHITE
+            textSize = (if (label.length > 1) 6.2f else 7.6f) * u
+            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+            textAlign = android.graphics.Paint.Align.CENTER
+        }
+        val y = c.y - (p.descent() + p.ascent()) / 2f
+        canvas.nativeCanvas.drawText(label, c.x, y, p)
     }
 }

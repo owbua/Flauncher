@@ -662,6 +662,11 @@ public class HomeRedirectService extends AccessibilityService {
             handleFocusEvent(event);
             return;
         }
+        if (type == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+            // Yauncher: watch Obtainium's "updates available" notifications.
+            ObtainiumUpdates.onNotificationEvent(this, event);
+            return;
+        }
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
 
         CharSequence pkg = event.getPackageName();
@@ -682,6 +687,9 @@ public class HomeRedirectService extends AccessibilityService {
             previousForegroundCls = currentForegroundCls;
             currentForegroundPkg = pkgStr;
             currentForegroundCls = clsStr;
+        }
+        if (ObtainiumUpdates.isObtainium(pkgStr) && isRealContentClass(clsStr)) {
+            ObtainiumUpdates.onObtainiumOpened(this);
         }
 
         // Learn mode (beta universal redirect): the config screen asked us to capture

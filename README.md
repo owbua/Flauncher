@@ -38,6 +38,11 @@ that actually takes you *home*.
   connected, open lock + red cross when not;
   opens Tailscale), Wi-Fi with signal bars / Ethernet (opens the network settings) and a
   gear for the Fire TV settings.
+- **Obtainium updates**: when [Obtainium](https://github.com/ImranR98/Obtainium) finds app updates
+  in the background, a download icon with the number of updates appears next to the status
+  icons (opens Obtainium). Read from Obtainium's notification by the Home button service –
+  no extra permission. The badge clears when Obtainium is opened and comes back with
+  Obtainium's next background check if updates are still pending.
 - **Hidden apps**, apps per row (4–6), clock, "always show names", reduce motion.
 - **Escape hatch** – open the original Amazon home screen from Yauncher's settings;
   Back brings you straight back.

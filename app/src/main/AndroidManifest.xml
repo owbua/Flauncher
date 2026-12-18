@@ -50,6 +50,8 @@
             <action android:name="android.settings.WIRELESS_SETTINGS" />
         </intent>
         <package android:name="com.tailscale.ipn" />
+        <package android:name="dev.imranr.obtainium" />
+        <package android:name="dev.imranr.obtainium.fdroid" />
         <package android:name="com.amazon.tv.quicksettings.ui" />
         <package android:name="com.amazon.tv.launcher" />
         <package android:name="com.amazon.tv.settings.v2" />
