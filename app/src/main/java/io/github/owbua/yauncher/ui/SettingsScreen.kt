@@ -57,6 +57,7 @@ import io.github.owbua.yauncher.home.AccessibilityHelper
 import io.github.owbua.yauncher.home.ButtonLearning
 import io.github.owbua.yauncher.home.RedirectPrefs
 import io.github.owbua.yauncher.home.Slot
+import androidx.profileinstaller.ProfileVerifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -255,8 +256,34 @@ private fun MainPage(state: LauncherState, rs: RedirectSettings, go: (Page) -> U
 
         item { SectionHeader(stringResource(R.string.section_about)) }
         item { FocusRow("Yauncher ${BuildConfig.VERSION_NAME}", subtitle = stringResource(R.string.about_text)) {} }
+        item {
+            val compiled = rememberCompiledState()
+            FocusRow(
+                stringResource(R.string.opt_title),
+                subtitle = stringResource(R.string.opt_sub),
+                value = when (compiled) {
+                    true -> stringResource(R.string.opt_done)
+                    false -> stringResource(R.string.opt_pending)
+                    null -> "…"
+                },
+            ) {}
+        }
         item { FocusRow(stringResource(R.string.about_credits_title), subtitle = stringResource(R.string.about_credits)) {} }
     }
+}
+
+/**
+ * Whether ART has compiled Yauncher with its baseline profile yet. Fire OS does
+ * that by itself in standby after install/update; nothing to do for the user.
+ */
+@Composable
+private fun rememberCompiledState(): Boolean? {
+    val state by produceState<Boolean?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { ProfileVerifier.getCompilationStatusAsync().get().isCompiledWithProfile }.getOrNull()
+        }
+    }
+    return state
 }
 
 @Composable

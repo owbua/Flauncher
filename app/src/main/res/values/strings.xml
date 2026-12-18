@@ -127,4 +127,8 @@
     <string name="loader_caption_loading_app">Loading app…</string>
     <string name="loader_caption_ready">Ready</string>
     <string name="app_not_installed">%1$s is not installed</string>
+    <string name="opt_title">App optimisation</string>
+    <string name="opt_sub">Happens automatically in standby after installs and updates</string>
+    <string name="opt_done">Done</string>
+    <string name="opt_pending">Pending</string>
 </resources>

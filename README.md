@@ -67,13 +67,6 @@ adb install -r yauncher.apk
 adb shell pm grant io.github.owbua.yauncher android.permission.WRITE_SECURE_SETTINGS
 ```
 
-Optional, but recommended on slow sticks – compile the app ahead of time once, so
-it is smooth from the first second instead of after a few days of background optimisation:
-
-```bash
-adb shell cmd package compile -m speed -f io.github.owbua.yauncher
-```
-
 Then open **Yauncher** from the Fire TV app list. With the permission granted, the
 Home button redirect switches itself on. Otherwise open **Yauncher → Settings →
 Accessibility service** and enable it there (on many Fire OS builds the system
@@ -117,9 +110,13 @@ adapted so the target is always Yauncher itself. All of its device-tested heuris
 Fire TV sticks have weak GPUs, so Yauncher is built to do as little per frame as possible:
 tiles and backgrounds are pre-rendered bitmaps (rounded corners, rim and gradients baked in),
 nothing animates while you are not pressing a button, a D-pad press only recomposes the two
-tiles involved, and the app ships a baseline profile so its code is compiled ahead of time.
-If it still feels slow, try **Settings → Reduce motion** and the `cmd package compile`
-command above.
+tiles involved, and the app ships a baseline profile so its code gets compiled ahead of time.
+
+That compilation needs no action: Yauncher hands the profile to Android on its first start,
+and Fire OS compiles it during its next maintenance run in standby – after installs and
+updates alike. Until then the app runs a little less smoothly. **Settings → About →
+App optimisation** shows whether it has happened. If it still feels slow, try
+**Settings → Reduce motion**.
 
 ## Building
 

@@ -126,4 +126,8 @@
     <string name="loader_caption_loading_app">App wird geladen …</string>
     <string name="loader_caption_ready">Bereit</string>
     <string name="app_not_installed">%1$s ist nicht installiert</string>
+    <string name="opt_title">App-Optimierung</string>
+    <string name="opt_sub">Erfolgt automatisch im Standby nach Installation und Updates</string>
+    <string name="opt_done">Fertig</string>
+    <string name="opt_pending">Ausstehend</string>
 </resources>
