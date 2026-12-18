@@ -98,31 +98,32 @@ fun HomeScreen(state: LauncherState) {
     val row by focusedRow
     val onShelf = row == 0 && state.movingKey == null
 
-    // Initial focus + "Home pressed on the home screen" → back to the first app.
-    LaunchedEffect(state.loaded, state.resetSignal) {
-        if (!state.loaded) return@LaunchedEffect
-        val first = apps.firstOrNull() ?: return@LaunchedEffect
-        focusWhenReady(requesters.getOrPut(first.key) { FocusRequester() }) { focusedKey.value != null }
-    }
     // Put focus back on a tile whenever it could have been lost: an overlay
     // closed, the focused app was hidden/uninstalled, or a tile is being moved.
     // When the focused app disappears, its successor in the grid takes over.
     val keys = remember(apps) { apps.map { it.key } }
-    LaunchedEffect(keys, overlayOpen, state.movingKey) {
+    val reset = state.resetSignal
+    LaunchedEffect(keys, overlayOpen, state.movingKey, reset) {
         val old = memory.keys
-        memory.keys = keys
+        if (old != keys) {
+            memory.keys = keys
+            requesters.keys.retainAll(keys.toSet())
+        }
         if (overlayOpen || keys.isEmpty()) return@LaunchedEffect
         val fk = focusedKey.value
         val lost = listOf(fk, memory.previous).firstOrNull { it != null && it in old && it !in keys }
-        val target = state.movingKey
+        // A reset takes priority over restoring focus when an overlay closes.
+        val resetting = reset != memory.handledReset
+        val target = if (resetting) keys.first() else state.movingKey
             ?: lost?.let { keys[old.indexOf(it).coerceIn(0, keys.lastIndex)] }
             ?: fk?.takeIf { it in keys }
             ?: keys.first()
         val before = memory.actual
         focusWhenReady(requesters.getOrPut(target) { FocusRequester() }) {
             // Done once our target has focus, or the user already moved on.
-            memory.actual == target || (memory.actual != null && memory.actual != before)
+            memory.actual == target || (!resetting && memory.actual != null && memory.actual != before)
         }
+        memory.handledReset = reset
     }
 
     BoxWithConstraints(
@@ -161,7 +162,7 @@ fun HomeScreen(state: LauncherState) {
         }
 
         BackgroundLayer(prefs, apps, focusedIndex, dim = !onShelf)
-        TopShelfLayer(apps, focusedIndex, visible = onShelf, shelfTop = m.shelfTop, screenWidth = w)
+        TopShelfLayer(state, apps, focusedIndex, visible = onShelf, shelfTop = m.shelfTop, screenWidth = w)
 
         // ---- Grid --------------------------------------------------------
         val density = LocalDensity.current
@@ -295,6 +296,7 @@ private fun BackgroundLayer(prefs: Prefs, apps: List<AppEntry>, focusedIndex: St
  */
 @Composable
 private fun TopShelfLayer(
+    state: LauncherState,
     apps: List<AppEntry>,
     focusedIndex: State<Int>,
     visible: Boolean,
@@ -308,7 +310,10 @@ private fun TopShelfLayer(
     LaunchedEffect(target, visible) {
         if (!visible) return@LaunchedEffect
         val t = target ?: return@LaunchedEffect
-        if (t.key == shown?.key) return@LaunchedEffect
+        if (t.key == shown?.key) {
+            shown = t // Same package, possibly new artwork after an update.
+            return@LaunchedEffect
+        }
         if (shown != null) delay(120)
         previous = shown
         shown = t
@@ -329,12 +334,12 @@ private fun TopShelfLayer(
             }
     ) {
         previous?.let { p ->
-            ShelfContent(p, shelfTop, screenWidth, Modifier.graphicsLayer {
+            ShelfContent(state, p, shelfTop, screenWidth, Modifier.graphicsLayer {
                 alpha = 1f - fade.value
             })
         }
         shown?.let { s ->
-            ShelfContent(s, shelfTop, screenWidth, Modifier.graphicsLayer {
+            ShelfContent(state, s, shelfTop, screenWidth, Modifier.graphicsLayer {
                 alpha = fade.value
                 translationX = (1f - fade.value) * with(density) { 14.dp.toPx() }
             })
@@ -343,7 +348,7 @@ private fun TopShelfLayer(
 }
 
 @Composable
-private fun ShelfContent(a: AppEntry, shelfTop: Dp, screenWidth: Dp, modifier: Modifier) {
+private fun ShelfContent(state: LauncherState, a: AppEntry, shelfTop: Dp, screenWidth: Dp, modifier: Modifier) {
     val context = LocalContext.current
     val cardW = screenWidth * 0.36f
     val cardH = cardW * 9f / 16f
@@ -378,7 +383,9 @@ private fun ShelfContent(a: AppEntry, shelfTop: Dp, screenWidth: Dp, modifier: M
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                remember(a.key) { subtitleFor(a, context) },
+                remember(a.key, state.resumeTick) {
+                    subtitleFor(a, context, state.prefs.lastLaunched(a.key))
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = Y.textDim,
                 maxLines = 2,
@@ -394,17 +401,17 @@ private fun ShelfContent(a: AppEntry, shelfTop: Dp, screenWidth: Dp, modifier: M
 }
 
 private class FocusMemory {
+    var handledReset = 0
     var keys: List<String> = emptyList()
     var previous: String? = null
     /** Tile that really holds focus right now (null while focus is elsewhere). */
     var actual: String? = null
 }
 
-private fun subtitleFor(app: AppEntry, context: Context): String = when (app.internal) {
+private fun subtitleFor(app: AppEntry, context: Context, last: Long): String = when (app.internal) {
     InternalTile.SYSTEM_SETTINGS -> context.getString(R.string.subtitle_system_settings)
     InternalTile.YAUNCHER_SETTINGS -> context.getString(R.string.subtitle_yauncher_settings)
     null -> {
-        val last = Prefs.raw(context).getLong("last_" + app.key, 0L)
         if (last <= 0L) context.getString(R.string.never_opened)
         else context.getString(
             R.string.last_opened,

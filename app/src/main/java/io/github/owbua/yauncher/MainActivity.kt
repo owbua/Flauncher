@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
             addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
         })
-        lifecycleScope.launch { state.reload() }
+        reloadJob = lifecycleScope.launch { state.reload() }
         if (intent?.getBooleanExtra(HomeLauncher.EXTRA_OPEN_SETTINGS, false) == true) state.settingsOpen = true
     }
 

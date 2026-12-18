@@ -74,10 +74,6 @@ class Prefs(context: Context) {
         const val KEY_ORDER = "order"
         const val KEY_HIDDEN = "hidden"
         private const val PREFIX_LAST = "last_"
-
-        /** Raw access for the service / boot receiver (no Compose state needed). */
-        fun raw(context: Context): SharedPreferences =
-            context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     }
 }
 

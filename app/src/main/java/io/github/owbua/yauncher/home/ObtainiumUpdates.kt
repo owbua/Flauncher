@@ -4,7 +4,6 @@ package io.github.owbua.yauncher.home
 import android.app.Notification
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,7 +24,6 @@ import androidx.core.content.edit
  * notification again and the badge comes back.
  */
 object ObtainiumUpdates {
-    private const val TAG = HomeLauncher.TAG
     private const val FILE = "obtainium_updates"
     private const val KEY_COUNT = "count"
 
@@ -60,7 +58,6 @@ object ObtainiumUpdates {
             CHANNEL_UPDATES -> {
                 val text = n.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
                 set(ctx, countFromMessage(text))
-                Log.i(TAG, "Obtainium reports updates: \"$text\" -> $count")
             }
             CHANNEL_INSTALLED -> set(ctx, 0)
         }

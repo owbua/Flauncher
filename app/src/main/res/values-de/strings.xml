@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="service_label">Yauncher Home-Taste</string>
-    <string name="service_description">Öffnet Yauncher, wenn die Home-Taste die Amazon-Startseite anzeigen würde. Beobachtet nur, welcher Bildschirm vorne ist; liest keine Inhalte und sendet nichts.</string>
+    <string name="service_description">Erkennt die aktive App, Bedienelemente der Startseite und Fernbedienungstasten, um Yauncher oder die gewählte App zu öffnen. Wertet Update-Meldungen von Obtainium lokal aus und speichert davon nur die Anzahl.</string>
 
     <string name="tile_system_settings">Einstellungen</string>
     <string name="tile_yauncher_settings">Yauncher</string>
@@ -100,7 +100,7 @@
     <string name="loader_grace">Verzögerung vor dem Anzeigen</string>
     <string name="loader_reset">Zeiten zurücksetzen</string>
     <string name="log_verbose">Ausführliches Protokoll</string>
-    <string name="log_verbose_sub">Protokolliert jedes Fenster und jede Taste, die die Umleitung sieht</string>
+    <string name="log_verbose_sub">Protokolliert App- und Fensternamen sowie Bedienelemente der Startseite lokal. Vor dem Teilen prüfen.</string>
     <string name="log_reload">Neu laden</string>
     <string name="warn_title">Diese Taste öffnet eine Inhalte-App</string>
     <string name="warn_msg">%1$s ist eine App zum Anschauen, kein Systembildschirm. Wird ihre Taste belegt, ist %1$s nirgends mehr erreichbar – auch nicht über die eigene Kachel. Trotzdem belegen?</string>

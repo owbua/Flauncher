@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">Yauncher</string>
     <string name="service_label">Yauncher Home button</string>
-    <string name="service_description">Opens Yauncher when the Home button would show the Amazon home screen. Only watches which screen is in front; reads no content and sends nothing anywhere.</string>
+    <string name="service_description">Detects the foreground app, launcher controls and remote buttons to open Yauncher or a mapped app. Reads Obtainium update notifications locally and saves only the update count.</string>
 
     <string name="tile_system_settings">Settings</string>
     <string name="tile_yauncher_settings">Yauncher</string>
@@ -101,7 +101,7 @@
     <string name="loader_grace">Delay before showing</string>
     <string name="loader_reset">Reset timings</string>
     <string name="log_verbose">Detailed logging</string>
-    <string name="log_verbose_sub">Logs every window and key the redirect sees</string>
+    <string name="log_verbose_sub">Logs app and window names and launcher controls locally. Review logs before sharing.</string>
     <string name="log_reload">Reload</string>
     <string name="warn_title">This button opens a content app</string>
     <string name="warn_msg">%1$s is an app you watch, not a system screen. Mapping its button makes %1$s unreachable everywhere – even from its own tile. Map it anyway?</string>

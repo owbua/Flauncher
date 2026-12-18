@@ -13,20 +13,8 @@ android {
         // Fire OS 6 = API 25, Fire OS 7 = API 28, Fire OS 8 = API 30
         minSdk = 25
         targetSdk = 34
-        versionCode = 8
+        versionCode = 9
         versionName = "0.4.0"
-    }
-
-    signingConfigs {
-        // Öffentlicher Debug-Schlüssel im Repo, damit Builds aus CI, lokal und
-        // anderen Rechnern sich gegenseitig per `adb install -r` aktualisieren
-        // lassen. NICHT für Store-Releases verwenden.
-        getByName("debug") {
-            storeFile = rootProject.file("keystore/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
     }
 
     buildTypes {
@@ -34,9 +22,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Bis ein eigener Release-Schlüssel existiert, wird auch Release
-            // mit dem Debug-Schlüssel signiert (installierbar per adb).
-            signingConfig = signingConfigs.getByName("debug")
+            // Sign the unsigned release separately with scripts/sign-release.sh.
         }
     }
 
