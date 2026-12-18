@@ -278,10 +278,6 @@ public class HomeRedirectService extends AccessibilityService {
             }
         }
         registerScreenOnReceiver();
-        // Delayed so whatever is on screen has finished building its tree.
-        mainHandler.postDelayed(new Runnable() {
-            @Override public void run() { logSectionProbe(); }
-        }, SECTION_PROBE_DELAY_MS);
     }
 
     /** Set while a screen-on receiver is registered; cleared on unbind. */
@@ -1010,7 +1006,7 @@ public class HomeRedirectService extends AccessibilityService {
         if (verbose) {
             // pkg is the window we actually WALKED, which is not always Amazon's: a
             // second arrival can land after our own redirect has already put the target
-            // launcher in front, and then these counts describe that instead.
+            // launcher in front. In that case the scan skips the tree.
             Log.i(TAG, "Amazon home arrival: section="
                     + sectionName(section)
                     + " appsSection=" + appsSection
@@ -1121,7 +1117,7 @@ public class HomeRedirectService extends AccessibilityService {
                 && isRecentShellNavKey(now)) {
             if (prefs.isVerboseLogging()) {
                 Log.i(TAG, "Auto-hijack skipped: deliberate move inside the Amazon shell"
-                        + " (prev=" + prev + " key=" + lastKeyCode
+                        + " (prev=" + prev + ", navigation"
                         + " " + (now - lastKeyTime) + "ms ago)");
             }
             return;
@@ -1447,11 +1443,6 @@ public class HomeRedirectService extends AccessibilityService {
             return true;
         }
 
-        if (prefs.isVerboseLogging() && isDown) {
-            Log.i(TAG, "verbose key code=" + keyCode
-                    + " amazonHome=" + onAmazonHomeActivity);
-            logFocusedNode("key:" + keyCode);
-        }
         if (isDown && pendingHomeTabCapture) {
             // Opportunistic capture: when the launcher's WSE is
             // delayed and no focus event fires either, the cache
@@ -1482,7 +1473,7 @@ public class HomeRedirectService extends AccessibilityService {
                 && event.getRepeatCount() == 0) {
             String launchKeyTarget = prefs.getTargetPackage();
             if (launchKeyTarget != null && !launchKeyTarget.isEmpty()) {
-                launchTarget(launchKeyTarget, "Launch key " + keyCode, false);
+                launchTarget(launchKeyTarget, "Launch key", false);
                 consumedDownKey = keyCode;
                 return true;
             }
@@ -1494,7 +1485,7 @@ public class HomeRedirectService extends AccessibilityService {
         if (prefs.isLaunchKeyEnabled()
                 && amazonKey != RedirectPrefs.DEFAULT_LAUNCH_KEYCODE && keyCode == amazonKey
                 && event.getRepeatCount() == 0) {
-            redirectToAmazonHome("Amazon key " + keyCode);
+            redirectToAmazonHome("Amazon key");
             consumedDownKey = keyCode;
             return true;
         }
@@ -1505,7 +1496,7 @@ public class HomeRedirectService extends AccessibilityService {
         if (prefs.isLaunchKeyEnabled() && event.getRepeatCount() == 0) {
             String customApp = customAppForKey(keyCode);
             if (customApp != null
-                    && launchTarget(customApp, "Custom key " + keyCode, false)) {
+                    && launchTarget(customApp, "Custom key", false)) {
                 consumedDownKey = keyCode;
                 return true;
             }
@@ -1785,7 +1776,10 @@ public class HomeRedirectService extends AccessibilityService {
         try {
             CharSequence pkg = root.getPackageName();
             scan.pkg = pkg != null ? pkg.toString() : null;
-            scanForSection(root, 0, scan);
+            // The foreground may have changed between the event and the scan.
+            if (AMAZON_LAUNCHER.equals(scan.pkg) || KIDS_LAUNCHER.equals(scan.pkg)) {
+                scanForSection(root, 0, scan);
+            }
         } catch (Exception ignored) {
             // A partial answer beats none.
         } finally {
@@ -1929,43 +1923,12 @@ public class HomeRedirectService extends AccessibilityService {
         return "unknown";
     }
 
-    /** How long after service start {@link #logSectionProbe} looks at the screen. */
-    private static final long SECTION_PROBE_DELAY_MS = 1_200L;
     /**
      * Cap on how many DISTINCT view ids a log line carries. Generous, because the point of
      * the sample is to show the navigation bar of a launcher we have no markers for, and
      * duplicates no longer eat the budget. One logcat message holds about 4000 bytes.
      */
     private static final int SECTION_ID_SAMPLE_MAX = 40;
-
-    /**
-     * Writes one line saying whether view ids reach us on this device at all, and what
-     * {@link #scanActiveWindow} makes of whatever is on screen at service start.
-     *
-     * Verbose only, and the walk is skipped with it off. What it answers, whether this
-     * device hands us view ids at all, is the first thing to establish when a report says
-     * the Apps button opens the wrong thing, and asking for verbose logging is part of
-     * that conversation anyway. Every Amazon-home arrival logs the same sample, so a
-     * tester who presses Home and Apps does not need to restart the service for this.
-     *
-     * Whatever happens to be on screen at service start is usually not Amazon's, so the
-     * ids are withheld there (see {@link #shellIdSample}). The counts still answer the
-     * question that matters, since {@code withViewId=0} says this device hands out no
-     * view ids no matter which app is in front.
-     */
-    private void logSectionProbe() {
-        if (prefs == null || !prefs.isVerboseLogging()) return;
-        SectionScan scan = scanActiveWindow(true);
-        if (scan == null) {
-            Log.i(TAG, "Section probe: no active window");
-            return;
-        }
-        Log.i(TAG, "Section probe: pkg=" + scan.pkg
-                + " nodes=" + scan.nodes + " withViewId=" + scan.withViewId
-                + " section=" + sectionName(scan.section)
-                + " focus=" + shellFocus(scan)
-                + " ids=[" + shellIdSample(scan) + "]");
-    }
 
     /**
      * How long after an Amazon-home arrival {@link #scheduleSettledScan} looks again. The
@@ -2937,44 +2900,5 @@ public class HomeRedirectService extends AccessibilityService {
         // Tear down any masking overlay so a system interrupt can never strand
         // it on screen.
         removeMask();
-    }
-
-    /**
-     * Verbose-log helper: dumps the currently focused node's view-id
-     * resource name, class, text, content description and screen
-     * bounds. Used to discover language-independent identifiers for
-     * the launcher's Home tab so we can stop relying on translated
-     * label matching.
-     */
-    private void logFocusedNode(String context) {
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) {
-            Log.i(TAG, "verbose node " + context + " root=null");
-            return;
-        }
-        try {
-            AccessibilityNodeInfo focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
-            if (focused == null) focused = root.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
-            if (focused == null) {
-                Log.i(TAG, "verbose node " + context + " pkg=" + root.getPackageName()
-                        + " focused=null");
-                return;
-            }
-            try {
-                android.graphics.Rect b = new android.graphics.Rect();
-                focused.getBoundsInScreen(b);
-                Log.i(TAG, "verbose node " + context
-                        + " pkg=" + focused.getPackageName()
-                        + " id=" + focused.getViewIdResourceName()
-                        + " cls=" + focused.getClassName()
-                        + " text=" + focused.getText()
-                        + " desc=" + focused.getContentDescription()
-                        + " bounds=" + b.flattenToString());
-            } finally {
-                focused.recycle();
-            }
-        } finally {
-            root.recycle();
-        }
     }
 }

@@ -92,8 +92,8 @@ public class RedirectPrefs {
     }
 
     /**
-     * When true, the hijack service logs every key event and every
-     * window-state event it receives. Useful for diagnosing why the
+     * When true, the hijack service logs window changes and
+     * launcher navigation metadata. Useful for diagnosing why the
      * hijack didn't fire in a particular situation. Off by default to
      * keep production logs clean.
      */

@@ -17,7 +17,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** Built-in tiles that are not real apps. */
@@ -40,17 +39,19 @@ data class AppEntry(
     val colors: AppColors,
     val internal: InternalTile? = null,
     val isSystemApp: Boolean = false,
+    val lastUpdateTime: Long = 0L,
 )
 
 class AppRepository(private val context: Context) {
 
     private val pm: PackageManager = context.packageManager
 
-    /** Cache of rendered tiles, keyed by package + lastUpdateTime. */
-    private val cache = HashMap<String, Pair<ImageBitmap, AppColors>>()
     private var internalCache: List<AppEntry>? = null
 
-    suspend fun loadApps(): List<AppEntry> = withContext(Dispatchers.IO) {
+    suspend fun loadApps(previous: List<AppEntry>): List<AppEntry> = withContext(Dispatchers.IO) {
+        // The last snapshot is the entire tile cache. No references to old versions
+        // or uninstalled packages survive in the repository after a reload.
+        val existing = previous.associateBy { it.key }
         val self = context.packageName
         val byPackage = LinkedHashMap<String, Pair<ActivityInfo, Boolean>>()
 
@@ -73,7 +74,7 @@ class AppRepository(private val context: Context) {
         val apps = coroutineScope {
             byPackage.values.map { (ai, leanback) ->
                 async(workers) {
-                    runCatching { buildEntry(ai, leanback) }.getOrNull()
+                    runCatching { buildEntry(ai, leanback, existing[ai.packageName]) }.getOrNull()
                 }
             }.awaitAll().filterNotNull()
         }
@@ -81,15 +82,18 @@ class AppRepository(private val context: Context) {
         apps + internalTiles()
     }
 
-    private fun buildEntry(ai: ActivityInfo, leanback: Boolean): AppEntry {
+    private fun buildEntry(ai: ActivityInfo, leanback: Boolean, previous: AppEntry?): AppEntry {
         val pkg = ai.packageName
         @Suppress("DEPRECATION")
         val pi = pm.getPackageInfo(pkg, 0)
-        val cacheKey = "$pkg@${pi.lastUpdateTime}"
-        val cached = synchronized(cache) { cache[cacheKey] }
-        val (tile, colors) = cached ?: run {
+        val component = ComponentName(pkg, ai.name)
+        val (tile, colors) = if (previous != null && previous.lastUpdateTime == pi.lastUpdateTime &&
+            previous.component == component
+        ) {
+            previous.tile to previous.colors
+        } else {
             val bannerDrawable: Drawable? = ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm)
-            val result = if (bannerDrawable != null) {
+            if (bannerDrawable != null) {
                 // Only the small baked tile is kept; the banner bitmap may be shared
                 // with the resource cache, so it is not recycled here.
                 val bmp = renderBanner(bannerDrawable)
@@ -100,15 +104,14 @@ class AppRepository(private val context: Context) {
                 val colors = extractColors(iconDrawable.toBitmap(96, 96, Bitmap.Config.ARGB_8888))
                 TileArt.fromIcon(iconDrawable, colors) to colors
             }
-            synchronized(cache) { cache[cacheKey] = result }
-            result
         }
         val isSystem = (ai.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
         return AppEntry(
             key = pkg,
             label = ai.loadLabel(pm).toString().trim(),
             packageName = pkg,
-            component = ComponentName(pkg, ai.name),
+            component = component,
+            lastUpdateTime = pi.lastUpdateTime,
             leanback = leanback,
             tile = tile,
             colors = colors,
@@ -121,7 +124,7 @@ class AppRepository(private val context: Context) {
         // huge banner does not waste memory; the hero card shows it at ~400dp.
         val w0 = if (d.intrinsicWidth > 0) d.intrinsicWidth else 640
         val h0 = if (d.intrinsicHeight > 0) d.intrinsicHeight else 360
-        val scale = minOf(1f, 640f / max(w0, 1))
+        val scale = minOf(1f, 640f / w0, 360f / h0)
         val w = (w0 * scale).roundToInt().coerceAtLeast(16)
         val h = (h0 * scale).roundToInt().coerceAtLeast(9)
         return d.toBitmap(w, h, Bitmap.Config.ARGB_8888)

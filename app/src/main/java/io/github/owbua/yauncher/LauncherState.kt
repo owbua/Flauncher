@@ -67,7 +67,7 @@ class LauncherState(private val activity: Activity) {
         private set
 
     suspend fun reload() {
-        allApps = repo.loadApps()
+        allApps = repo.loadApps(allApps)
         loaded = true
     }
 
@@ -189,8 +189,15 @@ class LauncherState(private val activity: Activity) {
     }
 
     private fun saveOrder(visibleKeys: List<String>) {
-        val hidden = prefs.order.filter { it in prefs.hidden }
-        prefs.order = visibleKeys + hidden
+        if (prefs.hidden.isEmpty()) {
+            prefs.order = visibleKeys
+            return
+        }
+        // Fill only the visible slots, leaving each hidden app at its original index.
+        val moved = visibleKeys.iterator()
+        prefs.order = arrange(allApps, prefs.order, emptySet()).map {
+            if (it.key in prefs.hidden) it.key else moved.next()
+        }
     }
 
     fun hide(app: AppEntry) {

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -112,5 +113,63 @@ class BehaviourTest {
         assertEquals("Charlie", state.menuFor?.key)
         state.unhide("Bravo")
         assertEquals("Bravo", state.visibleApps[1].key)
+    }
+
+    @Test
+    fun resetReturnsToFirstTile() {
+        val state = launch()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        rule.waitForIdle()
+        rule.runOnIdle { state.requestReset() }
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        rule.onRoot().performKeyInput { pressKey(Key.Menu) }
+        rule.waitForIdle()
+        assertEquals("Alpha", state.menuFor?.key)
+    }
+
+    @Test
+    fun resetWhileMenuIsOpenOverridesPreviousFocus() {
+        val state = launch()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        rule.waitForIdle()
+        rule.onRoot().performKeyInput { pressKey(Key.Menu) }
+        rule.waitForIdle()
+        assertEquals("Bravo", state.menuFor?.key)
+        rule.runOnIdle { state.requestReset() }
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
+        assertNull(state.menuFor)
+        rule.onRoot().performKeyInput { pressKey(Key.Menu) }
+        rule.waitForIdle()
+        assertEquals("Alpha", state.menuFor?.key)
+    }
+
+    @Test
+    fun firstAppSubtitleRefreshesAfterReturn() {
+        val state = launch()
+        val never = rule.activity.getString(R.string.never_opened)
+        rule.onNodeWithText(never).assertExists()
+        rule.runOnIdle {
+            state.prefs.markLaunched("Alpha")
+            state.onResume()
+        }
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        rule.onNodeWithText(never).assertDoesNotExist()
+    }
+
+    @Test
+    fun hiddenAppKeepsItsPlaceWhenOtherAppsMove() {
+        val state = launch()
+        rule.runOnIdle {
+            state.hide(apps[1])
+            state.move("Delta", Direction.RIGHT)
+            state.unhide("Bravo")
+            assertEquals(
+                listOf("Alpha", "Bravo", "Charlie", "Echo", "Delta", "Foxtrot", "Golf"),
+                state.visibleApps.map { it.key },
+            )
+        }
     }
 }

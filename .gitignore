@@ -9,3 +9,10 @@ build/
 *.apk
 !/docs/**
 /dist/
+
+# Local signing material
+*.keystore
+*.jks
+*.p12
+*.pfx
+keystore.properties

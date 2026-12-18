@@ -58,7 +58,15 @@ that actually takes you *home*.
 ## Installation
 
 Yauncher is sideload-only. Get `yauncher.apk` from the
-[releases](../../releases) (or the `yauncher-apk` artifact of the latest CI build).
+[releases](../../releases). Use the same trusted signing source for updates.
+
+> **Upgrading from a build signed with the public debug key**
+>
+> Android cannot install the privately signed APK over a build signed with the
+> old public key. Note your settings, app order and button mappings first.
+> Uninstall the old Yauncher once, then install the new APK and grant the
+> permission again as shown below. Uninstalling clears local settings.
+> Subsequent updates signed with the same private key work with `adb install -r`.
 
 ```bash
 adb connect <fire-tv-ip>:5555
@@ -90,8 +98,9 @@ for the side effect – Amazon's home activity coming to the front – and immed
 brings Yauncher back on top. The Amazon home screen may flash for a split second;
 that is the price of not needing root.
 
-The service only looks at *which* app window is in front. It reads no screen
-content, stores nothing and sends nothing anywhere (the app has no internet permission).
+The service uses foreground window information, remote button events and the
+Amazon launcher's control IDs and focus positions to distinguish Home from
+other screens. It does not read screen text or content descriptions.
 
 The redirect service is taken from [Home on Fire](https://github.com/toolicious/home-on-fire)
 by toolicious (GPL-3.0) – `app/src/main/java/io/github/owbua/yauncher/home/*.java` – and
@@ -123,18 +132,25 @@ App optimisation** shows whether it has happened. If it still feels slow, try
 Requirements: JDK 17+, Android SDK (platform 36).
 
 ```bash
-./gradlew assembleRelease          # app/build/outputs/apk/release/app-release.apk
+./gradlew assembleDebug            # installable development APK, local debug key
+./gradlew assembleRelease          # app/build/outputs/apk/release/app-release-unsigned.apk
 ./gradlew testDebugUnitTest        # unit + screenshot tests (renders docs/screenshots)
 ```
 
-Builds are signed with the public key in [`keystore/`](keystore/README.md) so that any
-build can update any other via `adb install -r`.
+Follow the [signing guide](keystore/README.md) to sign and verify a release
+locally or configure the GitHub `release` environment. Debug builds use the
+Android SDK's local debug key. Release builds have no debug key fallback.
 
 ## Privacy
 
 No `INTERNET` permission, no analytics, no ads. `ACCESS_NETWORK_STATE` is only used to
-show the Wi-Fi/VPN status icons. Settings and the "last opened" times
-are stored locally on the device only.
+show the Wi-Fi/VPN status icons. Settings, button mappings and "last opened"
+times are stored locally on the device.
+
+Local Android logs can include device and app versions, package names and
+redirect decisions. Detailed logging is off by default. It adds window names
+and launcher control IDs and positions. Review logs before sharing them.
+Yauncher does not log individual key codes, focused text or content descriptions.
 
 ## Licence
 
