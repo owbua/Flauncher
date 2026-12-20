@@ -24,6 +24,8 @@ class Prefs(context: Context) {
     var showClock by bool(KEY_SHOW_CLOCK, true)
     var labelsAlways by bool(KEY_LABELS_ALWAYS, false)
     var reduceMotion by bool(KEY_REDUCE_MOTION, false)
+    /** The options menu has been opened once, so the shelf no longer explains it. */
+    var shelfHintDone by bool(KEY_SHELF_HINT_DONE, false)
 
     // --- Apps ----------------------------------------------------------------
     var order: List<String> by stringList(KEY_ORDER)
@@ -71,6 +73,7 @@ class Prefs(context: Context) {
         const val KEY_SHOW_CLOCK = "show_clock"
         const val KEY_LABELS_ALWAYS = "labels_always"
         const val KEY_REDUCE_MOTION = "reduce_motion"
+        const val KEY_SHELF_HINT_DONE = "shelf_hint_done"
         const val KEY_ORDER = "order"
         const val KEY_HIDDEN = "hidden"
         private const val PREFIX_LAST = "last_"

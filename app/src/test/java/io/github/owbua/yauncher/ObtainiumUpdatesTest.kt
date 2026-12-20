@@ -62,4 +62,31 @@ class ObtainiumUpdatesTest {
         ObtainiumUpdates.onNotificationEvent(ctx, event("dev.imranr.obtainium", "APPS_UPDATED", "Kodi was updated to 22."))
         assertEquals(0, ObtainiumUpdates.count)
     }
+
+    @Test
+    fun recognisesTheNamedApp() {
+        val n = ObtainiumUpdates::namesApp
+        assertEquals(true, n("Kodi has an update.", "Kodi"))
+        assertEquals(true, n("Jellyfin und 3 weitere Apps können aktualisiert werden.", "Jellyfin"))
+        // Obtainium's name may be longer or shorter than the launcher label.
+        assertEquals(true, n("jellyfin-androidtv has an update.", "Jellyfin"))
+        assertEquals(true, n("Kodi hat eine Aktualisierung.", "Kodi Media Center"))
+        assertEquals(false, n("Kodi and 2 more apps have updates.", "VLC"))
+        assertEquals(false, n("Kodi has an update.", "TV"))
+        // Unknown language: the message has to start with the label.
+        assertEquals(true, n("Kodi a une mise à jour.", "Kodi"))
+        assertEquals(false, n("", "Kodi"))
+    }
+
+    @Test
+    fun mentionsOnlyUntilTheAppIsUpdated() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        ObtainiumUpdates.onNotificationEvent(ctx, event("dev.imranr.obtainium", "UPDATES_AVAILABLE", "Kodi and 1 more app have updates."))
+        assertEquals(true, ObtainiumUpdates.mentions("Kodi", 0L))
+        assertEquals(false, ObtainiumUpdates.mentions("VLC", 0L))
+        // Installed after the notification: no longer pending.
+        assertEquals(false, ObtainiumUpdates.mentions("Kodi", System.currentTimeMillis() + 1_000))
+        ObtainiumUpdates.onObtainiumOpened(ctx)
+        assertEquals(false, ObtainiumUpdates.mentions("Kodi", 0L))
+    }
 }

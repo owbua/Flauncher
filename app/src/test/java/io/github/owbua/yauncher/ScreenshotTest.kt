@@ -113,7 +113,22 @@ class ScreenshotTest {
 
     @Test
     fun home() {
-        val state = setUp()
+        val state = setUp { it.prefs.shelfHintDone = true }
+        // The focused demo app (Flimmer): installed three days ago, watched yesterday and today.
+        val now = System.currentTimeMillis()
+        org.robolectric.Shadows.shadowOf(rule.activity.packageManager).installPackage(
+            android.content.pm.PackageInfo().apply {
+                packageName = "demo.Flimmer"
+                versionName = "4.12.1"
+                firstInstallTime = now - 30 * 86_400_000L
+                lastUpdateTime = now - 3 * 86_400_000L
+            },
+        )
+        val ctx = rule.activity
+        io.github.owbua.yauncher.home.UsageTracker.onForeground(ctx, "demo.Flimmer", now - 86_400_000L)
+        io.github.owbua.yauncher.home.UsageTracker.onScreenOff(ctx, now - 86_400_000L + 75 * 60_000L)
+        io.github.owbua.yauncher.home.UsageTracker.onForeground(ctx, "demo.Flimmer", now - 3 * 3_600_000L)
+        io.github.owbua.yauncher.home.UsageTracker.onScreenOff(ctx, now - 3 * 3_600_000L + 100 * 60_000L)
         rule.setContent { YauncherTheme { Box(Modifier.fillMaxSize()) { HomeScreen(state) } } }
         settle()
         rule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }

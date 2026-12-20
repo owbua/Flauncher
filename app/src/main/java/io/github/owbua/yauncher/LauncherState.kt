@@ -50,7 +50,10 @@ class LauncherState(private val activity: Activity) {
     var menuFor: AppEntry?
         get() = _menuFor
         set(value) {
-            if (value != null) lastMenuApp = value
+            if (value != null) {
+                lastMenuApp = value
+                if (!prefs.shelfHintDone) prefs.shelfHintDone = true
+            }
             _menuFor = value
         }
     /** Last app the options sheet was shown for (used for the fade-out). */

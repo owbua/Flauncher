@@ -18,7 +18,9 @@ that actually takes you *home*.
 
 - **tvOS-style home screen** – app banners in a grid, the focused tile lifts, grows,
   catches a soft highlight and gently tilts. Names appear under the focused app.
-- **Top shelf** – the first row shows the focused app large, with "last opened" info.
+- **Top shelf** – the first row shows the focused app large, with how long you used it
+  ("Today · 1 h 40 min · this week 6 h"), its version and last update, and "Update available"
+  when Obtainium names it in its update notification.
 - **Dynamic background** – a slowly drifting colour field taken from the focused app's
   colours, or one of five fixed backgrounds.
 - **Home on Fire built in** – the complete Home button redirect of
@@ -107,7 +109,9 @@ The service uses foreground window information, remote button events and the
 Amazon launcher's control IDs and focus positions to distinguish Home from
 other screens. It does not read focused screen text or content descriptions.
 For the update badge it reads the update count from Obtainium notifications.
-Only the count is saved. The notification text is never logged.
+Only the count and the first app named are saved. The notification text is never logged.
+For the top shelf it adds up how long each app is in front (foreground changes and
+screen off), per app and day, for the last 14 days.
 
 The redirect service is taken from [Home on Fire](https://github.com/toolicious/home-on-fire)
 by toolicious (GPL-3.0) – `app/src/main/java/io/github/owbua/yauncher/home/*.java` – and
@@ -151,8 +155,8 @@ Android SDK's local debug key. Release builds have no debug key fallback.
 ## Privacy
 
 No `INTERNET` permission, no analytics, no ads. `ACCESS_NETWORK_STATE` is only used to
-show the Wi-Fi/VPN status icons. Settings, button mappings and "last opened"
-times are stored locally on the device.
+show the Wi-Fi/VPN status icons. Settings, button mappings, "last opened"
+times and usage times are stored locally on the device.
 
 Local Android logs can include device and app versions, package names and
 redirect decisions. Detailed logging is off by default. It adds window names

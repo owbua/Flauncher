@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="service_label">Yauncher Home-Taste</string>
-    <string name="service_description">Erkennt die aktive App, Bedienelemente der Startseite und Fernbedienungstasten, um Yauncher oder die gewählte App zu öffnen. Wertet Update-Meldungen von Obtainium lokal aus und speichert davon nur die Anzahl.</string>
+    <string name="service_description">Erkennt die aktive App, Bedienelemente der Startseite und Fernbedienungstasten, um Yauncher oder die gewählte App zu öffnen. Misst lokal, wie lange Apps im Vordergrund sind. Wertet Update-Meldungen von Obtainium lokal aus und speichert davon nur die Anzahl und die zuerst genannte App. Nichts verlässt das Gerät.</string>
 
     <string name="tile_system_settings">Einstellungen</string>
     <string name="tile_yauncher_settings">Yauncher</string>
@@ -9,6 +9,35 @@
     <string name="subtitle_yauncher_settings">Home-Taste, Darstellung und ausgeblendete Apps</string>
     <string name="never_opened">Noch nicht geöffnet</string>
     <string name="last_opened">Zuletzt geöffnet: %s</string>
+    <string name="usage_today">Heute</string>
+    <string name="usage_yesterday">Gestern</string>
+    <string name="usage_line">%1$s · %2$s</string>
+    <string name="usage_week">diese Woche %s</string>
+    <string name="duration_hm">%1$d Std. %2$d Min.</string>
+    <string name="duration_h">%d Std.</string>
+    <string name="duration_m">%d Min.</string>
+    <string name="update_available">Update verfügbar</string>
+    <string name="app_version">Version %s</string>
+    <string name="app_updated">aktualisiert %s</string>
+    <string name="app_installed">installiert %s</string>
+    <string name="rel_today">heute</string>
+    <string name="rel_yesterday">gestern</string>
+    <plurals name="rel_days">
+        <item quantity="one">vor %d Tag</item>
+        <item quantity="other">vor %d Tagen</item>
+    </plurals>
+    <plurals name="rel_weeks">
+        <item quantity="one">vor %d Woche</item>
+        <item quantity="other">vor %d Wochen</item>
+    </plurals>
+    <plurals name="rel_months">
+        <item quantity="one">vor %d Monat</item>
+        <item quantity="other">vor %d Monaten</item>
+    </plurals>
+    <plurals name="rel_years">
+        <item quantity="one">vor %d Jahr</item>
+        <item quantity="other">vor %d Jahren</item>
+    </plurals>
     <string name="hint_shelf">OK öffnen  ·  OK halten oder ☰ für Optionen</string>
     <string name="hint_moving">Mit dem Steuerkreuz verschieben · OK zum Beenden</string>
     <string name="no_apps">Keine Apps gefunden</string>

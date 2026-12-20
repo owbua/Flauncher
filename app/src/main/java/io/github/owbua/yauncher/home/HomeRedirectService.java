@@ -300,11 +300,20 @@ public class HomeRedirectService extends AccessibilityService {
             @Override
             public void onReceive(android.content.Context context,
                                   android.content.Intent intent) {
+                // Yauncher: standby ends the running usage session; waking
+                // resumes it for whatever is still in front.
+                if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                    UsageTracker.onScreenOff(HomeRedirectService.this);
+                    return;
+                }
+                UsageTracker.onForeground(HomeRedirectService.this, currentForegroundPkg);
                 handleWakeFromStandby();
             }
         };
-        registerReceiver(screenOnReceiver,
-                new android.content.IntentFilter(Intent.ACTION_SCREEN_ON));
+        android.content.IntentFilter screenFilter =
+                new android.content.IntentFilter(Intent.ACTION_SCREEN_ON);
+        screenFilter.addAction(Intent.ACTION_SCREEN_OFF);
+        registerReceiver(screenOnReceiver, screenFilter);
     }
 
     /**
@@ -683,6 +692,11 @@ public class HomeRedirectService extends AccessibilityService {
             previousForegroundCls = currentForegroundCls;
             currentForegroundPkg = pkgStr;
             currentForegroundCls = clsStr;
+        }
+        // Yauncher: usage time for the top shelf. System decor (volume or
+        // permission dialogs) does not end the session of the app behind it.
+        if (pkgStr != null && isRealContentClass(clsStr) && !isSystemDecorPkg(pkgStr)) {
+            UsageTracker.onForeground(this, pkgStr);
         }
         if (ObtainiumUpdates.isObtainium(pkgStr) && isRealContentClass(clsStr)) {
             ObtainiumUpdates.onObtainiumOpened(this);

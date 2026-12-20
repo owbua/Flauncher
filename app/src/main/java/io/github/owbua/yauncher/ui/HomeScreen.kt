@@ -58,6 +58,8 @@ import io.github.owbua.yauncher.Direction
 import io.github.owbua.yauncher.LauncherState
 import io.github.owbua.yauncher.R
 import io.github.owbua.yauncher.data.AppEntry
+import io.github.owbua.yauncher.home.ObtainiumUpdates
+import io.github.owbua.yauncher.home.UsageTracker
 import io.github.owbua.yauncher.data.AppRepository
 import io.github.owbua.yauncher.data.InternalTile
 import io.github.owbua.yauncher.data.Prefs
@@ -382,20 +384,35 @@ private fun ShelfContent(state: LauncherState, a: AppEntry, shelfTop: Dp, screen
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(10.dp))
+            val updates = ObtainiumUpdates.message
+            val lines = remember(a.key, state.resumeTick, updates) {
+                shelfLines(a, context, state.prefs.lastLaunched(a.key))
+            }
             Text(
-                remember(a.key, state.resumeTick) {
-                    subtitleFor(a, context, state.prefs.lastLaunched(a.key))
-                },
+                lines.primary,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Y.textDim,
+                color = if (lines.update) Y.accent else Y.textDim,
                 maxLines = 2,
             )
-            Spacer(Modifier.height(18.dp))
-            Text(
-                stringResource(R.string.hint_shelf),
-                style = MaterialTheme.typography.labelMedium,
-                color = Y.textFaint,
-            )
+            lines.details?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Y.textFaint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            // Only until the options menu has been used once.
+            if (!state.prefs.shelfHintDone) {
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    stringResource(R.string.hint_shelf),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Y.textFaint,
+                )
+            }
         }
     }
 }
@@ -408,15 +425,29 @@ private class FocusMemory {
     var actual: String? = null
 }
 
-private fun subtitleFor(app: AppEntry, context: Context, last: Long): String = when (app.internal) {
-    InternalTile.SYSTEM_SETTINGS -> context.getString(R.string.subtitle_system_settings)
-    InternalTile.YAUNCHER_SETTINGS -> context.getString(R.string.subtitle_yauncher_settings)
-    null -> {
-        if (last <= 0L) context.getString(R.string.never_opened)
-        else context.getString(
-            R.string.last_opened,
-            DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS),
-        )
+private fun shelfLines(app: AppEntry, context: Context, last: Long): ShelfLines {
+    val now = System.currentTimeMillis()
+    return when (app.internal) {
+        InternalTile.SYSTEM_SETTINGS -> ShelfLines(context.getString(R.string.subtitle_system_settings), false, null)
+        InternalTile.YAUNCHER_SETTINGS -> ShelfLines(context.getString(R.string.subtitle_yauncher_settings), false, null)
+        null -> {
+            val pkg = app.packageName
+            val details = pkg?.let { detailsLine(context, it, now) }
+            val updatedAt = pkg?.let {
+                try { context.packageManager.getPackageInfo(it, 0).lastUpdateTime } catch (_: Exception) { null }
+            } ?: app.lastUpdateTime
+            if (ObtainiumUpdates.mentions(app.label, updatedAt)) {
+                return ShelfLines(context.getString(R.string.update_available), true, details)
+            }
+            // Usage time where the Home service has measured it, else the last launch.
+            val primary = pkg?.let { usageLine(context, UsageTracker.daily(context, it, now), now) }
+                ?: if (last <= 0L) context.getString(R.string.never_opened)
+                else context.getString(
+                    R.string.last_opened,
+                    DateUtils.getRelativeTimeSpanString(last, now, DateUtils.MINUTE_IN_MILLIS),
+                )
+            ShelfLines(primary, false, details)
+        }
     }
 }
 
