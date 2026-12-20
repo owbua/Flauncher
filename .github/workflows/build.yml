@@ -45,9 +45,15 @@ jobs:
           name: screenshots
           path: docs/screenshots/*.png
 
+  # Signs with the private release key. Runs only for a published release,
+  # a pushed v* tag or a push to main, never for pull requests, so the
+  # secrets of the "release" environment stay out of reach of other branches.
   publish:
     needs: build
-    if: github.event_name == 'release' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    if: >-
+      github.event_name == 'release' ||
+      (github.event_name == 'push' &&
+        (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -83,7 +89,17 @@ jobs:
           unset YAUNCHER_KEYSTORE_BASE64
           ./scripts/sign-release.sh
 
+      # Every push to main: a signed APK to download from the run page,
+      # installable over the release build with adb install -r.
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: yauncher-signed
+          path: dist/yauncher.apk
+          if-no-files-found: error
+
       - name: Attach verified APK to release
+        if: github.ref != 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name || github.ref_name }}

@@ -52,6 +52,11 @@ secrets using GitHub's encrypted secret settings.
 | `YAUNCHER_KEY_PASSWORD` | Optional separate key password |
 
 The build job runs tests and produces a debug APK and an unsigned release APK.
-Only a pushed `v*` tag or a published release starts the separate publishing
-job. That job signs the tested artifact and attaches it as `yauncher.apk`.
-Missing credentials or failed verification stop publication.
+Only a pushed `v*` tag, a published release or a push to `main` starts the
+separate publishing job; pull requests and other branches never do. That job
+signs the tested artifact. For a release or tag it attaches it as
+`yauncher.apk`; for a push to `main` it uploads it as the run artifact
+`yauncher-signed`. Missing credentials or failed verification stop the job.
+
+If the `release` environment limits its deployment branches, allow `main`
+there as well as the `v*` tags.
