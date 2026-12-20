@@ -98,6 +98,44 @@ jobs:
           path: dist/yauncher.apk
           if-no-files-found: error
 
+      # A push to main with a versionName that has no release yet publishes
+      # release v<versionName> with the signed APK. The notes come from
+      # docs/releases/v<versionName>.md if present, else from GitHub's list
+      # of merged pull requests. Releases made with this token do not start
+      # another workflow run, so the APK is attached right here.
+      - name: Check for a new version
+        id: version
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          [[ -n "$v" ]] || { echo "No versionName in app/build.gradle.kts" >&2; exit 1; }
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          echo "name=Yauncher $v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release v$v exists already."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ -f "docs/releases/v$v.md" ]]; then
+            echo "notes=docs/releases/v$v.md" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish release for the new version
+        if: steps.version.outputs.new == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ steps.version.outputs.name }}
+          body_path: ${{ steps.version.outputs.notes }}
+          generate_release_notes: ${{ steps.version.outputs.notes == '' }}
+          files: dist/yauncher.apk
+          fail_on_unmatched_files: true
+
       - name: Attach verified APK to release
         if: github.ref != 'refs/heads/main'
         uses: softprops/action-gh-release@v2

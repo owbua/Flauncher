@@ -56,7 +56,11 @@ Only a pushed `v*` tag, a published release or a push to `main` starts the
 separate publishing job; pull requests and other branches never do. That job
 signs the tested artifact. For a release or tag it attaches it as
 `yauncher.apk`; for a push to `main` it uploads it as the run artifact
-`yauncher-signed`. Missing credentials or failed verification stop the job.
+`yauncher-signed`. If `versionName` in `app/build.gradle.kts` has no release
+yet, the same job also creates tag and release `v<versionName>` with the signed
+APK; notes come from `docs/releases/v<versionName>.md` when that file exists.
+So a release is published by raising the version and merging to `main`.
+Missing credentials or failed verification stop the job.
 
 If the `release` environment limits its deployment branches, allow `main`
 there as well as the `v*` tags.
