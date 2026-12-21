@@ -104,6 +104,30 @@ accessibility page is broken – that is what the `adb` grant is for).
 are hidden: *Settings → My Fire TV → About*, click the device name seven times.
 The IP address is under *About → Network*.
 
+### Updates with Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) can keep Yauncher itself up to date.
+In Obtainium, choose *Add app* and enter `https://github.com/owbua/Yauncher`.
+It then installs every new release. Updates keep your settings, because every
+release is signed with the same key.
+
+### Verify the APK
+
+Every release is signed with this certificate:
+
+```text
+CN=Yauncher Release, O=Yauncher
+SHA-256: 7e4f0672399a8b5bdd212c19991cd89eee8f0b8406ec4c5313241a92e1d1ecf8
+```
+
+Check a downloaded APK with the Android SDK's `apksigner`:
+
+```bash
+apksigner verify --print-certs yauncher.apk | grep 'SHA-256'
+```
+
+Do not install an APK that shows a different fingerprint.
+
 ## How the Home button redirect works
 
 Fire OS swallows the Home key before any app can see it, and sideloaded apps cannot

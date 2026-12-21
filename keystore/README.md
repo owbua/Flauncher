@@ -36,7 +36,8 @@ to use another version. The password prompt below is for Bash.
 If the key has a different password, also export `YAUNCHER_KEY_PASSWORD`
 in the subshell. The script verifies the signature and prints the certificate
 fingerprint before writing `dist/yauncher.apk`. Check the SHA-256 fingerprint
-against your trusted certificate before distribution.
+against the release certificate in the main [README](../README.md#verify-the-apk)
+before distribution.
 
 ## GitHub Actions
 
