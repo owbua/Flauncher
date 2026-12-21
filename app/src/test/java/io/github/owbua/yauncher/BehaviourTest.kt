@@ -13,7 +13,11 @@ import androidx.compose.ui.test.pressKey
 import io.github.owbua.yauncher.data.AppColors
 import io.github.owbua.yauncher.data.AppEntry
 import io.github.owbua.yauncher.data.arrange
+import io.github.owbua.yauncher.data.Folder
+import io.github.owbua.yauncher.data.decodeFolders
+import io.github.owbua.yauncher.data.encodeFolders
 import io.github.owbua.yauncher.ui.AppMenu
+import io.github.owbua.yauncher.ui.FolderScreen
 import io.github.owbua.yauncher.ui.HomeScreen
 import io.github.owbua.yauncher.ui.YauncherTheme
 import org.junit.Assert.assertEquals
@@ -56,10 +60,12 @@ class BehaviourTest {
         state.prefs.columns = 5
         state.prefs.order = emptyList()
         state.prefs.hidden = emptySet()
+        state.prefs.folders = emptyList()
         state.replaceApps(apps)
         rule.setContent {
             YauncherTheme {
                 HomeScreen(state)
+                state.openFolderId?.let { FolderScreen(state, it, hidden = false) }
                 state.menuFor?.let { AppMenu(state, it) }
             }
         }
@@ -170,6 +176,105 @@ class BehaviourTest {
                 listOf("Alpha", "Bravo", "Charlie", "Echo", "Delta", "Foxtrot", "Golf"),
                 state.visibleApps.map { it.key },
             )
+        }
+    }
+
+    @Test
+    fun foldersSurviveEncodingAndKeepEachAppInOneFolder() {
+        val folders = listOf(Folder("f1", "Spiele\tneu", listOf("a", "b")), Folder("f2", "Musik", listOf("b", "c")))
+        val decoded = decodeFolders(encodeFolders(folders))
+        assertEquals(listOf("Spiele neu", "Musik"), decoded.map { it.name })
+        assertEquals(listOf(listOf("a", "b"), listOf("c")), decoded.map { it.apps })
+        assertEquals(emptyList<Folder>(), decodeFolders(""))
+    }
+
+    private fun keys(state: LauncherState) = state.visibleApps.map { it.key }
+
+    @Test
+    fun folderTakesThePlaceOfItsFirstAppAndCollectsOthers() {
+        val state = launch()
+        rule.runOnIdle {
+            val folder = state.createFolder(apps[1])!!
+            assertEquals(listOf("Alpha", folder.key, "Charlie", "Delta", "Echo", "Foxtrot", "Golf"), keys(state))
+            state.moveToFolder(apps[4], folder.id)
+            state.moveToFolder(apps[0], folder.id)
+            assertEquals(listOf(folder.key, "Charlie", "Delta", "Foxtrot", "Golf"), keys(state))
+            assertEquals(listOf("Bravo", "Echo", "Alpha"), state.folderContents.getValue(folder.id).map { it.key })
+            assertEquals(rule.activity.getString(R.string.folder_default), state.visibleApps[0].label)
+
+            // Taking an app out puts it right after the folder.
+            state.removeFromFolder(apps[4])
+            assertEquals(listOf(folder.key, "Echo", "Charlie"), keys(state).take(3))
+
+            // Dissolving puts the apps back where the folder was.
+            state.dissolveFolder(folder.id)
+            assertEquals(listOf("Bravo", "Alpha", "Echo", "Charlie"), keys(state).take(4))
+            assertEquals(emptyList<Folder>(), state.prefs.folders)
+        }
+    }
+
+    @Test
+    fun removingTheLastAppDeletesTheFolder() {
+        val state = launch()
+        rule.runOnIdle {
+            val folder = state.createFolder(apps[2])!!
+            state.openFolderId = folder.id
+            state.removeFromFolder(apps[2])
+            assertEquals(emptyList<Folder>(), state.prefs.folders)
+            assertNull(state.openFolderId)
+            assertEquals(apps.map { it.key }, keys(state))
+        }
+    }
+
+    @Test
+    fun folderOpensWithOkAndItsAppsMoveInside() {
+        val state = launch()
+        lateinit var folder: Folder
+        rule.runOnIdle {
+            folder = state.createFolder(apps[0])!!
+            state.moveToFolder(apps[1], folder.id)
+            state.moveToFolder(apps[2], folder.id)
+            state.renameFolder(folder.id, "  Spiele \n")
+        }
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
+        assertEquals("Spiele", state.visibleApps[0].label)
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
+        assertEquals(folder.id, state.openFolderId)
+
+        // Focus is on the first app inside: ☰ opens its options.
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionRight); pressKey(Key.Menu) }
+        rule.waitForIdle()
+        assertEquals("Bravo", state.menuFor?.key)
+        rule.runOnIdle {
+            state.menuFor = null
+            state.movingKey = "Bravo"
+        }
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        rule.waitForIdle()
+        assertEquals(listOf("Alpha", "Charlie", "Bravo"), state.folderContents.getValue(folder.id).map { it.key })
+        // The home screen is untouched.
+        assertEquals(listOf(folder.key, "Delta", "Echo", "Foxtrot", "Golf"), keys(state))
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.waitForIdle()
+        assertNull(state.movingKey)
+    }
+
+    @Test
+    fun hiddenAppStaysInItsFolder() {
+        val state = launch()
+        rule.runOnIdle {
+            val folder = state.createFolder(apps[3])!!
+            state.moveToFolder(apps[5], folder.id)
+            state.hide(apps[5])
+            assertEquals(listOf("Delta"), state.folderContents.getValue(folder.id).map { it.key })
+            state.unhide("Foxtrot")
+            assertEquals(listOf("Delta", "Foxtrot"), state.folderContents.getValue(folder.id).map { it.key })
+            assertEquals(listOf("Alpha", "Bravo", "Charlie", folder.key, "Echo", "Golf"), keys(state))
         }
     }
 }

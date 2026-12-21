@@ -13,8 +13,8 @@ android {
         // Fire OS 6 = API 25, Fire OS 7 = API 28, Fire OS 8 = API 30
         minSdk = 25
         targetSdk = 34
-        versionCode = 10
-        versionName = "0.5.0"
+        versionCode = 11
+        versionName = "0.6.0"
     }
 
     buildTypes {

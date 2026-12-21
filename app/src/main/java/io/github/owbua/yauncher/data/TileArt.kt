@@ -14,6 +14,7 @@ import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
@@ -71,6 +72,33 @@ object TileArt {
             d.draw(c)
         }
     }
+
+    /**
+     * A folder: a frosted panel, tinted by its first app, with up to nine of
+     * its tiles in a 3 × 3 grid, filled row by row like on tvOS.
+     */
+    fun folder(tiles: List<ImageBitmap>, tint: Color): ImageBitmap = bake { c, rect, paint ->
+        val top = lerp(Color(0xFF4A4C55), tint, 0.16f)
+        val bottom = lerp(Color(0xFF24252B), tint, 0.10f)
+        paint.shader = LinearGradient(0f, 0f, 0f, H.toFloat(), top.toArgb(), bottom.toArgb(), Shader.TileMode.CLAMP)
+        c.drawRoundRect(rect, RADIUS, RADIUS, paint)
+        paint.shader = null
+        val miniW = 108f
+        val miniH = miniW * 9f / 16f
+        val gapX = 14f
+        val gapY = 11f
+        val left = (W - (miniW * 3 + gapX * 2)) / 2f
+        val topY = (H - (miniH * 3 + gapY * 2)) / 2f
+        val dst = RectF()
+        tiles.take(FOLDER_PREVIEW).forEachIndexed { i, t ->
+            val x = left + (i % 3) * (miniW + gapX)
+            val y = topY + (i / 3) * (miniH + gapY)
+            dst.set(x, y, x + miniW, y + miniH)
+            c.drawBitmap(t.asAndroidBitmap(), null, dst, paint)
+        }
+    }
+
+    const val FOLDER_PREVIEW = 9
 
     private inline fun bake(draw: (Canvas, RectF, Paint) -> Unit): ImageBitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)

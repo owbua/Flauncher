@@ -25,6 +25,9 @@ import io.github.owbua.yauncher.data.AppEntry
 import io.github.owbua.yauncher.data.AppRepository
 import io.github.owbua.yauncher.data.TileArt
 import io.github.owbua.yauncher.ui.AppMenu
+import io.github.owbua.yauncher.ui.FolderPicker
+import io.github.owbua.yauncher.ui.FolderRename
+import io.github.owbua.yauncher.ui.FolderScreen
 import io.github.owbua.yauncher.ui.HomeScreen
 import io.github.owbua.yauncher.ui.SettingsScreen
 import io.github.owbua.yauncher.ui.YauncherTheme
@@ -188,6 +191,52 @@ class ScreenshotTest {
         rule.onRoot().performKeyInput { repeat(6) { pressKey(Key.DirectionDown) }; pressKey(Key.DirectionCenter) }
         settle()
         rule.onRoot().captureRoboImage("../docs/screenshots/settings-buttons.png")
+    }
+
+    @Test
+    fun folders() {
+        val state = setUp { it.prefs.shelfHintDone = true }
+        state.prefs.order = demoApps().map { it.key }
+        val byName = state.visibleApps.associateBy { it.label }
+        val folder = state.createFolder(byName.getValue("Flimmer"))!!
+        state.renameFolder(folder.id, "Streaming")
+        listOf("Röhre", "Mediathek", "Heimkino", "Jellyfisch", "Kodiak").forEach {
+            state.moveToFolder(byName.getValue(it), folder.id)
+        }
+        rule.setContent {
+            YauncherTheme {
+                Box(Modifier.fillMaxSize()) {
+                    HomeScreen(state)
+                    state.openFolderId?.let { FolderScreen(state, it, hidden = false) }
+                    state.menuFor?.let { AppMenu(state, it) }
+                    state.pickFolderFor?.let { FolderPicker(state, it) }
+                    state.folder(state.renameFolderId)?.let { FolderRename(state, it) }
+                }
+            }
+        }
+        settle()
+        rule.onRoot().captureRoboImage("../docs/screenshots/folder-shelf.png")
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        settle()
+        rule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        settle()
+        rule.onRoot().captureRoboImage("../docs/screenshots/folder.png")
+        rule.onRoot().performKeyInput { pressKey(Key.Menu) }
+        settle()
+        rule.onRoot().captureRoboImage("build/screenshots/folder-menu.png")
+        state.menuFor = null
+        state.pickFolderFor = byName.getValue("Mediathek")
+        settle()
+        rule.onRoot().captureRoboImage("build/screenshots/folder-picker.png")
+        state.pickFolderFor = null
+        state.openFolderId = null
+        state.renameFolderId = folder.id
+        settle()
+        rule.onRoot().captureRoboImage("build/screenshots/folder-rename.png")
+        state.renameFolderId = null
+        state.menuFor = state.visibleApps.first()
+        settle()
+        rule.onRoot().captureRoboImage("build/screenshots/folder-tile-menu.png")
     }
 
     /** Walks across the whole grid, reloading the app list half-way like a package change does. */

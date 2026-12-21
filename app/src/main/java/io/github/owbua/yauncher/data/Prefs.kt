@@ -30,6 +30,9 @@ class Prefs(context: Context) {
     // --- Apps ----------------------------------------------------------------
     var order: List<String> by stringList(KEY_ORDER)
     var hidden: Set<String> by stringSet(KEY_HIDDEN)
+    var folders: List<Folder> by Backed(decodeFolders(sp.getString(KEY_FOLDERS, ""))) { v ->
+        sp.edit { putString(KEY_FOLDERS, encodeFolders(v)) }
+    }
 
     fun lastLaunched(key: String): Long = sp.getLong(PREFIX_LAST + key, 0L)
     fun markLaunched(key: String) = sp.edit { putLong(PREFIX_LAST + key, System.currentTimeMillis()) }
@@ -76,6 +79,7 @@ class Prefs(context: Context) {
         const val KEY_SHELF_HINT_DONE = "shelf_hint_done"
         const val KEY_ORDER = "order"
         const val KEY_HIDDEN = "hidden"
+        const val KEY_FOLDERS = "folders"
         private const val PREFIX_LAST = "last_"
     }
 }

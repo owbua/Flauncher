@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.DateUtils
-import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -54,7 +53,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import io.github.owbua.yauncher.Direction
 import io.github.owbua.yauncher.LauncherState
 import io.github.owbua.yauncher.R
 import io.github.owbua.yauncher.data.AppEntry
@@ -66,13 +64,21 @@ import io.github.owbua.yauncher.data.Prefs
 import kotlinx.coroutines.delay
 import java.util.Date
 
-private val SidePadding = 58.dp
+internal val SidePadding = 58.dp
 private val GapX = 26.dp
 private val RowGap = 22.dp
 private val LabelSpace = 34.dp
 
-/** Geometry of the grid for the current screen size and column count. */
-private class GridMetrics(val cols: Int, val tileW: Dp, val tileH: Dp, val rowPitch: Dp, val shelfTop: Dp)
+/** Geometry of the grid for the current screen size and column count. [shelfTop] is where the first row starts. */
+internal class GridMetrics(val cols: Int, val tileW: Dp, val tileH: Dp, val rowPitch: Dp, val shelfTop: Dp) {
+    companion object {
+        fun of(width: Dp, cols: Int, top: Dp): GridMetrics {
+            val tileW = (width - SidePadding * 2 - GapX * (cols - 1)) / cols
+            val tileH = tileW * 9f / 16f
+            return GridMetrics(cols, tileW, tileH, tileH + LabelSpace + RowGap, top)
+        }
+    }
+}
 
 /*
  * Performance notes (Fire TV sticks are slow):
@@ -88,7 +94,7 @@ fun HomeScreen(state: LauncherState) {
     val prefs = state.prefs
     val apps = state.visibleApps
     val cols = prefs.columns.coerceIn(3, 7)
-    val overlayOpen = state.menuFor != null || state.settingsOpen
+    val overlayOpen = state.overlayOpen
     val requesters = remember { mutableStateMapOf<String, FocusRequester>() }
     val focusedKey = remember { mutableStateOf<String?>(null) }
     val memory = remember { FocusMemory() }
@@ -106,12 +112,15 @@ fun HomeScreen(state: LauncherState) {
     val keys = remember(apps) { apps.map { it.key } }
     val reset = state.resetSignal
     LaunchedEffect(keys, overlayOpen, state.movingKey, reset) {
+        // While an overlay is open (a folder, say) the grid can change below it.
+        // Compare with the grid from before, so a tile that went away hands focus on.
+        if (overlayOpen) return@LaunchedEffect
         val old = memory.keys
         if (old != keys) {
             memory.keys = keys
             requesters.keys.retainAll(keys.toSet())
         }
-        if (overlayOpen || keys.isEmpty()) return@LaunchedEffect
+        if (keys.isEmpty()) return@LaunchedEffect
         val fk = focusedKey.value
         val lost = listOf(fk, memory.previous).firstOrNull { it != null && it in old && it !in keys }
         // A reset takes priority over restoring focus when an overlay closes.
@@ -131,40 +140,16 @@ fun HomeScreen(state: LauncherState) {
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .onPreviewKeyEvent { ev ->
-                val moving = state.movingKey ?: return@onPreviewKeyEvent false
-                val code = ev.key.nativeKeyCode
-                val dir = when (code) {
-                    AndroidKeyEvent.KEYCODE_DPAD_LEFT -> Direction.LEFT
-                    AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> Direction.RIGHT
-                    AndroidKeyEvent.KEYCODE_DPAD_UP -> Direction.UP
-                    AndroidKeyEvent.KEYCODE_DPAD_DOWN -> Direction.DOWN
-                    else -> null
-                }
-                when {
-                    dir != null -> {
-                        if (ev.type == KeyEventType.KeyDown) state.move(moving, dir)
-                        true
-                    }
-                    code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || code == AndroidKeyEvent.KEYCODE_ENTER ||
-                        code == AndroidKeyEvent.KEYCODE_BACK || code == AndroidKeyEvent.KEYCODE_MENU -> {
-                        if (ev.type == KeyEventType.KeyUp) state.movingKey = null
-                        true
-                    }
-                    else -> false
-                }
-            }
+            .onPreviewKeyEvent { ev -> moveKeys(state, ev.key.nativeKeyCode, ev.type) }
     ) {
         val w = maxWidth
         val h = maxHeight
-        val m = remember(w, h, cols) {
-            val tileW = (w - SidePadding * 2 - GapX * (cols - 1)) / cols
-            val tileH = tileW * 9f / 16f
-            GridMetrics(cols, tileW, tileH, tileH + LabelSpace + RowGap, h * 0.60f)
-        }
+        val m = remember(w, h, cols) { GridMetrics.of(w, cols, h * 0.60f) }
 
-        BackgroundLayer(prefs, apps, focusedIndex, dim = !onShelf)
-        TopShelfLayer(state, apps, focusedIndex, visible = onShelf, shelfTop = m.shelfTop, screenWidth = w)
+        // An open folder covers the shelf: let it fade out instead of showing through.
+        val shelfShown = onShelf && state.openFolderId == null
+        BackgroundLayer(prefs, apps, focusedIndex, dim = !shelfShown)
+        TopShelfLayer(state, apps, focusedIndex, visible = shelfShown, shelfTop = m.shelfTop, screenWidth = w)
 
         // ---- Grid --------------------------------------------------------
         val density = LocalDensity.current
@@ -216,7 +201,7 @@ fun HomeScreen(state: LauncherState) {
                 .padding(top = 20.dp, end = SidePadding - 8.dp),
         )
 
-        if (state.movingKey != null) {
+        if (state.movingKey != null && state.openFolderId == null) {
             Text(
                 stringResource(R.string.hint_moving),
                 style = MaterialTheme.typography.labelLarge,
@@ -239,7 +224,7 @@ fun HomeScreen(state: LauncherState) {
 }
 
 @Composable
-private fun GridCell(
+internal fun GridCell(
     state: LauncherState,
     app: AppEntry,
     index: Int,
@@ -385,8 +370,10 @@ private fun ShelfContent(state: LauncherState, a: AppEntry, shelfTop: Dp, screen
             )
             Spacer(Modifier.height(10.dp))
             val updates = ObtainiumUpdates.message
-            val lines = remember(a.key, state.resumeTick, updates) {
-                shelfLines(a, context, state.prefs.lastLaunched(a.key))
+            val contents = a.folderId?.let { state.folderContents[it] }
+            val lines = remember(a.key, state.resumeTick, updates, contents) {
+                if (contents != null) folderLines(context, contents)
+                else shelfLines(a, context, state.prefs.lastLaunched(a.key))
             }
             Text(
                 lines.primary,
@@ -423,6 +410,12 @@ private class FocusMemory {
     var previous: String? = null
     /** Tile that really holds focus right now (null while focus is elsewhere). */
     var actual: String? = null
+}
+
+/** "4 apps" and the names of the first few. */
+private fun folderLines(context: Context, apps: List<AppEntry>): ShelfLines {
+    val names = apps.take(4).joinToString(", ") { it.label } + if (apps.size > 4) ", …" else ""
+    return ShelfLines(context.resources.getQuantityString(R.plurals.folder_apps, apps.size, apps.size), false, names)
 }
 
 private fun shelfLines(app: AppEntry, context: Context, last: Long): ShelfLines {

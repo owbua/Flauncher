@@ -40,6 +40,8 @@ data class AppEntry(
     val internal: InternalTile? = null,
     val isSystemApp: Boolean = false,
     val lastUpdateTime: Long = 0L,
+    /** Set for a folder tile, see [Folder]. */
+    val folderId: String? = null,
 )
 
 class AppRepository(private val context: Context) {

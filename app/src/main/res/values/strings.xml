@@ -52,6 +52,33 @@
     <string name="action_app_info">App info</string>
     <string name="action_uninstall">Uninstall</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_add_to_folder">Add to folder…</string>
+    <string name="action_other_folder">Move to another folder…</string>
+    <string name="action_remove_from_folder">Remove from folder</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_dissolve_folder">Dissolve folder</string>
+    <string name="folder_default">Folder</string>
+    <string name="folder_new">New folder</string>
+    <string name="folder_pick_title">Move “%s” to</string>
+    <string name="folder_rename_title">Rename folder</string>
+    <string name="folder_custom_name">Own name…</string>
+    <string name="folder_custom_name_sub">With the on-screen keyboard</string>
+    <plurals name="folder_apps">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <!-- Order matters: names for app categories are taken by position (see LauncherState). -->
+    <string-array name="folder_names">
+        <item>Streaming</item>
+        <item>Music</item>
+        <item>Games</item>
+        <item>Photos</item>
+        <item>Kids</item>
+        <item>Sports</item>
+        <item>News</item>
+        <item>Tools</item>
+        <item>System</item>
+    </string-array>
 
     <string name="settings_title">Settings</string>
     <string name="section_home_button">Home button</string>

@@ -29,6 +29,10 @@ import io.github.owbua.yauncher.home.ButtonLearning
 import io.github.owbua.yauncher.home.RedirectPrefs
 import io.github.owbua.yauncher.home.HomeLauncher
 import io.github.owbua.yauncher.ui.AppMenu
+import io.github.owbua.yauncher.ui.FolderPicker
+import io.github.owbua.yauncher.ui.FolderRename
+import io.github.owbua.yauncher.ui.FolderScreen
+import androidx.compose.runtime.key
 import io.github.owbua.yauncher.ui.HomeScreen
 import io.github.owbua.yauncher.ui.SettingsScreen
 import io.github.owbua.yauncher.ui.LocalReduceMotion
@@ -72,6 +76,7 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(HomeLauncher.EXTRA_OPEN_SETTINGS, false)) {
             state.menuFor = null
             state.movingKey = null
+            state.closeOverlays()
             state.settingsOpen = true
         }
     }
@@ -109,8 +114,11 @@ private fun Root(state: LauncherState) {
     BackHandler {
         when {
             state.menuFor != null -> state.menuFor = null
+            state.renameFolderId != null -> state.renameFolderId = null
+            state.pickFolderFor != null -> state.pickFolderFor = null
             state.movingKey != null -> state.movingKey = null
             state.settingsOpen -> state.settingsOpen = false
+            state.openFolderId != null -> state.openFolderId = null
             else -> state.requestReset()
         }
     }
@@ -125,7 +133,10 @@ private fun Root(state: LauncherState) {
         // Settings cover the whole screen: stop drawing the home screen below them.
         val homeHidden = state.settingsOpen
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (homeHidden) 0f else 1f }) { HomeScreen(state) }
+        state.openFolderId?.let { id -> key(id) { FolderScreen(state, id, hidden = homeHidden) } }
         if (state.settingsOpen) SettingsScreen(state)
+        state.pickFolderFor?.let { FolderPicker(state, it) }
+        state.folder(state.renameFolderId)?.let { FolderRename(state, it) }
         val menuApp = state.menuFor
         AnimatedVisibility(
             visible = menuApp != null,

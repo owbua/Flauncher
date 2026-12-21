@@ -12,6 +12,10 @@ that actually takes you *home*.
 |---|---|---|
 | ![Grid](docs/screenshots/grid.png) | ![Options](docs/screenshots/menu.png) | ![Remote buttons](docs/screenshots/settings-buttons.png) |
 
+| Folder | Opened folder |
+|---|---|
+| ![Folder](docs/screenshots/folder-shelf.png) | ![Opened folder](docs/screenshots/folder.png) |
+
 <sub>Screenshots are rendered from the real UI with fictional demo apps.</sub>
 
 ## Features
@@ -36,6 +40,9 @@ that actually takes you *home*.
   - Log viewer with optional detailed logging for bug reports.
 - **Arrange your apps** – hold OK (or press ☰) on an app: open, move (tiles wiggle, move
   with the D-pad), hide, app info, uninstall.
+- **Folders** like on tvOS – "Add to folder…" in the options groups apps under one tile that
+  shows up to nine of them. OK opens a folder, Back closes it. Folders can be renamed (common
+  names or the on-screen keyboard), moved and dissolved.
 - **Status icons next to the clock** (▲ from the first row): VPN (closed lock + green tick when
   connected, open lock + red cross when not;
   opens Tailscale), Wi-Fi with signal bars / Ethernet (opens the network settings) and a
@@ -54,9 +61,9 @@ that actually takes you *home*.
 
 | Button | On the home screen |
 |---|---|
-| ◉ OK | Open app |
+| ◉ OK | Open app or folder |
 | Hold ◉ OK / ☰ Menu | Options for the app |
-| ↩ Back | Back to the first app |
+| ↩ Back | Close the folder, else back to the first app |
 | ⌂ Home | Yauncher (from anywhere) – pressed on Yauncher: back to the first app |
 | Hold ⌂ Home | Amazon home screen (or quick settings, if the escape is switched off) |
 | ⌂ Home twice | Stay on the Amazon home screen |

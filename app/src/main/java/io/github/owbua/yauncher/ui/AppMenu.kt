@@ -72,7 +72,32 @@ fun AppMenu(state: LauncherState, app: AppEntry) {
                     state.menuFor = null
                     state.movingKey = app.key
                 }
-                if (app.internal != InternalTile.YAUNCHER_SETTINGS) {
+                val folderId = app.folderId
+                if (folderId != null) {
+                    FocusRow(stringResource(R.string.action_rename)) {
+                        state.menuFor = null
+                        state.renameFolderId = folderId
+                    }
+                    FocusRow(stringResource(R.string.action_dissolve_folder)) {
+                        state.menuFor = null
+                        state.dissolveFolder(folderId)
+                    }
+                } else if (state.folderOf(app.key) != null) {
+                    FocusRow(stringResource(R.string.action_remove_from_folder)) {
+                        state.menuFor = null
+                        state.removeFromFolder(app)
+                    }
+                    FocusRow(stringResource(R.string.action_other_folder)) {
+                        state.menuFor = null
+                        state.pickFolderFor = app
+                    }
+                } else {
+                    FocusRow(stringResource(R.string.action_add_to_folder)) {
+                        state.menuFor = null
+                        state.pickFolderFor = app
+                    }
+                }
+                if (app.internal != InternalTile.YAUNCHER_SETTINGS && folderId == null) {
                     FocusRow(stringResource(R.string.action_hide)) {
                         state.menuFor = null
                         state.hide(app)
