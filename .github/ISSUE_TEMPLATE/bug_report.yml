@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Fire TV model
+      placeholder: Fire TV Stick 4K Plus
+    validations:
+      required: true
+  - type: input
+    id: fireos
+    attributes:
+      label: Fire OS version
+      description: Settings → My Fire TV → About → Fire TV
+      placeholder: Fire OS 8.1.0.0
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Flauncher version
+      description: Shown in Flauncher → Settings
+      placeholder: 0.7.0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: Include the steps or remote buttons that lead to it. English or German is fine.
+    validations:
+      required: true
+  - type: dropdown
+    id: service
+    attributes:
+      label: Is the Home button redirect switched on?
+      options: ["Yes", "No", "I don't know"]
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: >-
+        For Home button problems: Flauncher → Settings → Log, with detailed logging on.
+        The log lists app names and when you opened them. Remove anything you do not
+        want to publish; issues are public.
+      render: text

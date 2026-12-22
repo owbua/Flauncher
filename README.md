@@ -19,7 +19,7 @@ that actually takes you *home*.
 <sub>Screenshots are rendered from the real UI with fictional demo apps.</sub>
 
 > Flauncher is not related to the [FLauncher](https://gitlab.com/flauncher/flauncher)
-> project for Android TV. This app was not created or endorsed by Amazon.
+> project for Android TV. This app was not created or endorsed by Amazon or Apple.
 
 ## Features
 
@@ -144,10 +144,12 @@ that is the price of not needing root.
 The service uses foreground window information, remote button events and the
 Amazon launcher's control IDs and focus positions to distinguish Home from
 other screens. It does not read focused screen text or content descriptions.
-For the update badge it reads the update count from Obtainium notifications.
-Only the count and the first app named are saved. The notification text is never logged.
+For the update badge it reads Obtainium's update notification. The latest one's
+count, time and short text ("Kodi and 2 more apps have updates.") are saved on the
+device until Obtainium is opened or has installed the updates. The text is never logged.
 For the top shelf it adds up how long each app is in front (foreground changes and
-screen off), per app and day, for the last 14 days.
+screen off), per app and day. Days older than 14 days are dropped the next time that
+app is used.
 
 The redirect service is taken from [Home on Fire](https://github.com/toolicious/home-on-fire)
 by toolicious (GPL-3.0) – `app/src/main/java/io/github/owbua/flauncher/home/*.java` – and
@@ -198,6 +200,12 @@ Local Android logs can include device and app versions, package names and
 redirect decisions. Detailed logging is off by default. It adds window names
 and launcher control IDs and positions. Review logs before sharing them.
 Flauncher does not log individual key codes, focused text or content descriptions.
+
+## Bug reports
+
+Open an [issue](../../issues/new/choose) with your Fire TV model, Fire OS version and
+Flauncher version. **Settings → Log** shows what the Home button redirect did; read it
+before you share it, because it lists the apps you opened.
 
 ## Licence
 

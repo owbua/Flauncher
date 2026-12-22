@@ -1,0 +1,13 @@
+name: Feature request
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should Flauncher do, and what for?
+      description: >-
+        Flauncher stays offline and ad-free, so ideas that need internet access
+        will not be added. English or German is fine.
+    validations:
+      required: true
