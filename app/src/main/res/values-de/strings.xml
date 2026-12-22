@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="service_label">Yauncher Home-Taste</string>
-    <string name="service_description">Erkennt die aktive App, Bedienelemente der Startseite und Fernbedienungstasten, um Yauncher oder die gewählte App zu öffnen. Misst lokal, wie lange Apps im Vordergrund sind. Wertet Update-Meldungen von Obtainium lokal aus und speichert davon nur die Anzahl und die zuerst genannte App. Nichts verlässt das Gerät.</string>
+    <string name="service_label">Flauncher Home-Taste</string>
+    <string name="service_description">Erkennt die aktive App, Bedienelemente der Startseite und Fernbedienungstasten, um Flauncher oder die gewählte App zu öffnen. Misst lokal, wie lange Apps im Vordergrund sind. Wertet Update-Meldungen von Obtainium lokal aus und speichert davon nur die Anzahl und die zuerst genannte App. Nichts verlässt das Gerät.</string>
 
     <string name="tile_system_settings">Einstellungen</string>
-    <string name="tile_yauncher_settings">Yauncher</string>
+    <string name="tile_flauncher_settings">Flauncher</string>
     <string name="subtitle_system_settings">Fire TV Systemeinstellungen</string>
-    <string name="subtitle_yauncher_settings">Home-Taste, Darstellung und ausgeblendete Apps</string>
+    <string name="subtitle_flauncher_settings">Home-Taste, Darstellung und ausgeblendete Apps</string>
     <string name="never_opened">Noch nicht geöffnet</string>
     <string name="last_opened">Zuletzt geöffnet: %s</string>
     <string name="usage_today">Heute</string>
@@ -80,14 +80,14 @@
 
     <string name="settings_title">Einstellungen</string>
     <string name="section_home_button">Home-Taste</string>
-    <string name="pref_redirect_home">Home-Taste öffnet Yauncher</string>
+    <string name="pref_redirect_home">Home-Taste öffnet Flauncher</string>
     <string name="pref_redirect_home_sub">Ersetzt die Amazon-Startseite (sie blitzt evtl. kurz auf)</string>
     <string name="pref_service">Bedienungshilfe-Dienst</string>
     <string name="status_active">Aktiv</string>
     <string name="status_inactive">Aus</string>
     <string name="service_ok">Läuft – die Home-Taste wird umgeleitet</string>
     <string name="service_enable_hint">OK drücken zum Einschalten</string>
-    <string name="pref_launch_on_wake">Yauncher nach Start und Standby zeigen</string>
+    <string name="pref_launch_on_wake">Flauncher nach Start und Standby zeigen</string>
     <string name="pref_launch_on_wake_sub">Statt der Amazon-Startseite</string>
     <string name="action_open_amazon_home">Amazon-Startseite öffnen</string>
     <string name="action_open_amazon_home_sub">Bleibt, bis du eine andere App öffnest oder Zurück drückst</string>
@@ -121,11 +121,11 @@
     <string name="service_off_hint">Bedienungshilfe-Dienst ist aus – öffnen zum Einschalten</string>
     <string name="section_escape">Zur Amazon-Startseite wechseln</string>
     <string name="pref_escape_long">⌂ Home gedrückt halten</string>
-    <string name="pref_escape_long_sub">In Yauncher: wechselt zur Amazon-Startseite. Aus: Halten zeigt stattdessen das Schnelleinstellungs-Menü.</string>
+    <string name="pref_escape_long_sub">In Flauncher: wechselt zur Amazon-Startseite. Aus: Halten zeigt stattdessen das Schnelleinstellungs-Menü.</string>
     <string name="pref_escape_double">⌂ Home zweimal drücken</string>
     <string name="pref_escape_double_sub">Zwei Drücke im Abstand von etwa einer Sekunde bleiben auf der Amazon-Startseite.</string>
     <string name="pref_menu_lp">☰ Menü halten öffnet diese Einstellungen</string>
-    <string name="pref_menu_lp_sub">Funktioniert in Yauncher und auf allen Amazon-Bildschirmen.</string>
+    <string name="pref_menu_lp_sub">Funktioniert in Flauncher und auf allen Amazon-Bildschirmen.</string>
     <string name="section_more">Weiteres</string>
     <string name="page_buttons">Fernbedienungstasten</string>
     <string name="page_buttons_sub">Freie Tasten (Farb-, Zahlen-, YouTube-, Netflix-, ⊞ Apps-Taste …) auf Apps legen</string>
@@ -137,14 +137,14 @@
     <string name="pref_buttons_enabled">Tastenbelegung verwenden</string>
     <string name="pref_buttons_enabled_sub">Schaltet alle Zuordnungen unten ein oder aus</string>
     <string name="section_fixed_buttons">Feste Aktionen</string>
-    <string name="slot_launcher">Yauncher öffnen</string>
+    <string name="slot_launcher">Flauncher öffnen</string>
     <string name="slot_amazon">Amazon-Startseite</string>
     <string name="slot_hint">OK: Taste drücken zum Zuweisen · ☰: zurücksetzen</string>
     <string name="section_custom_buttons">Apps öffnen</string>
     <string name="mapping_title">%1$s öffnen</string>
     <string name="mapping_add">Zuordnung hinzufügen …</string>
     <string name="mapping_add_sub">App wählen, dann die Taste drücken, die sie öffnen soll</string>
-    <string name="buttons_explainer">Tasten mit eigenem Tastencode (Farb-, Zahlen-, Kanaltasten, ⏪ ⏯ ⏩) schalten sofort um. Markentasten (YouTube, Netflix, Prime Video, ⊞ Apps, Live TV) öffnen zuerst ihre App; Yauncher leitet dann um, die App blitzt also kurz auf. Eine Markentaste, die nur die Amazon-Startseite öffnet, lässt sich nicht belegen.</string>
+    <string name="buttons_explainer">Tasten mit eigenem Tastencode (Farb-, Zahlen-, Kanaltasten, ⏪ ⏯ ⏩) schalten sofort um. Markentasten (YouTube, Netflix, Prime Video, ⊞ Apps, Live TV) öffnen zuerst ihre App; Flauncher leitet dann um, die App blitzt also kurz auf. Eine Markentaste, die nur die Amazon-Startseite öffnet, lässt sich nicht belegen.</string>
     <string name="mapping_button">Taste</string>
     <string name="mapping_button_sub">OK, dann die Fernbedienungstaste drücken</string>
     <string name="mapping_app">Öffnet</string>
@@ -177,7 +177,7 @@
     <string name="key_captions">Untertitel</string>
     <string name="key_settings">Einstellungstaste</string>
     <string name="key_bookmark">Lesezeichen</string>
-    <string name="loader_caption_loading">Yauncher wird geöffnet …</string>
+    <string name="loader_caption_loading">Flauncher wird geöffnet …</string>
     <string name="loader_caption_loading_app">App wird geladen …</string>
     <string name="loader_caption_ready">Bereit</string>
     <string name="app_not_installed">%1$s ist nicht installiert</string>

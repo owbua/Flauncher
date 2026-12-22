@@ -29,13 +29,13 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: yauncher-debug
+          name: flauncher-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
-          name: yauncher-unsigned
+          name: flauncher-unsigned
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
@@ -70,23 +70,23 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: yauncher-unsigned
+          name: flauncher-unsigned
           path: app/build/outputs/apk/release
 
       - name: Sign and verify release
         env:
-          YAUNCHER_KEYSTORE_BASE64: ${{ secrets.YAUNCHER_KEYSTORE_BASE64 }}
-          YAUNCHER_KEY_ALIAS: ${{ secrets.YAUNCHER_KEY_ALIAS }}
-          YAUNCHER_STORE_PASSWORD: ${{ secrets.YAUNCHER_STORE_PASSWORD }}
-          YAUNCHER_KEY_PASSWORD: ${{ secrets.YAUNCHER_KEY_PASSWORD }}
+          FLAUNCHER_KEYSTORE_BASE64: ${{ secrets.FLAUNCHER_KEYSTORE_BASE64 }}
+          FLAUNCHER_KEY_ALIAS: ${{ secrets.FLAUNCHER_KEY_ALIAS }}
+          FLAUNCHER_STORE_PASSWORD: ${{ secrets.FLAUNCHER_STORE_PASSWORD }}
+          FLAUNCHER_KEY_PASSWORD: ${{ secrets.FLAUNCHER_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
-          YAUNCHER_KEYSTORE=$(mktemp "$RUNNER_TEMP/yauncher.XXXXXXXX")
-          export YAUNCHER_KEYSTORE
-          trap 'rm -f -- "$YAUNCHER_KEYSTORE"' EXIT
-          printf '%s' "${YAUNCHER_KEYSTORE_BASE64:?Missing release keystore}" | base64 --decode > "$YAUNCHER_KEYSTORE"
-          unset YAUNCHER_KEYSTORE_BASE64
+          FLAUNCHER_KEYSTORE=$(mktemp "$RUNNER_TEMP/flauncher.XXXXXXXX")
+          export FLAUNCHER_KEYSTORE
+          trap 'rm -f -- "$FLAUNCHER_KEYSTORE"' EXIT
+          printf '%s' "${FLAUNCHER_KEYSTORE_BASE64:?Missing release keystore}" | base64 --decode > "$FLAUNCHER_KEYSTORE"
+          unset FLAUNCHER_KEYSTORE_BASE64
           ./scripts/sign-release.sh
 
       # Every push to main: a signed APK to download from the run page,
@@ -94,8 +94,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main'
         with:
-          name: yauncher-signed
-          path: dist/yauncher.apk
+          name: flauncher-signed
+          path: dist/flauncher.apk
           if-no-files-found: error
 
       # A push to main with a versionName that has no release yet publishes
@@ -113,7 +113,7 @@ jobs:
           v=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
           [[ -n "$v" ]] || { echo "No versionName in app/build.gradle.kts" >&2; exit 1; }
           echo "tag=v$v" >> "$GITHUB_OUTPUT"
-          echo "name=Yauncher $v" >> "$GITHUB_OUTPUT"
+          echo "name=Flauncher $v" >> "$GITHUB_OUTPUT"
           if gh release view "v$v" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "Release v$v exists already."
             echo "new=false" >> "$GITHUB_OUTPUT"
@@ -133,7 +133,7 @@ jobs:
           name: ${{ steps.version.outputs.name }}
           body_path: ${{ steps.version.outputs.notes }}
           generate_release_notes: ${{ steps.version.outputs.notes == '' }}
-          files: dist/yauncher.apk
+          files: dist/flauncher.apk
           fail_on_unmatched_files: true
 
       - name: Attach verified APK to release
@@ -141,5 +141,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name || github.ref_name }}
-          files: dist/yauncher.apk
+          files: dist/flauncher.apk
           fail_on_unmatched_files: true

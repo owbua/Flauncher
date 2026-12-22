@@ -7,14 +7,14 @@
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Optional, nur per adb vergebbar: erlaubt das Einschalten des
-         Bedienungshilfe-Dienstes direkt aus den Yauncher-Einstellungen. -->
+         Bedienungshilfe-Dienstes direkt aus den Flauncher-Einstellungen. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Only to show Wi-Fi / Ethernet / VPN state next to the clock. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Bewusst KEINE INTERNET-Berechtigung: Yauncher ist komplett offline. -->
+    <!-- Bewusst KEINE INTERNET-Berechtigung: Flauncher ist komplett offline. -->
 
     <queries>
         <intent>
@@ -63,7 +63,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Yauncher">
+        android:theme="@style/Theme.Flauncher">
 
         <activity
             android:name=".MainActivity"

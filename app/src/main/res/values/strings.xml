@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Yauncher</string>
-    <string name="service_label">Yauncher Home button</string>
-    <string name="service_description">Detects the foreground app, launcher controls and remote buttons to open Yauncher or a mapped app. Measures locally how long each app is in front. Reads Obtainium update notifications locally and saves only the update count and the first app named. Nothing leaves the device.</string>
+    <string name="app_name" translatable="false">Flauncher</string>
+    <string name="service_label">Flauncher Home button</string>
+    <string name="service_description">Detects the foreground app, launcher controls and remote buttons to open Flauncher or a mapped app. Measures locally how long each app is in front. Reads Obtainium update notifications locally and saves only the update count and the first app named. Nothing leaves the device.</string>
 
     <string name="tile_system_settings">Settings</string>
-    <string name="tile_yauncher_settings">Yauncher</string>
+    <string name="tile_flauncher_settings">Flauncher</string>
     <string name="subtitle_system_settings">Fire TV system settings</string>
-    <string name="subtitle_yauncher_settings">Home button, appearance and hidden apps</string>
+    <string name="subtitle_flauncher_settings">Home button, appearance and hidden apps</string>
     <string name="never_opened">Not opened yet</string>
     <string name="last_opened">Last opened %s</string>
     <string name="usage_today">Today</string>
@@ -82,14 +82,14 @@
 
     <string name="settings_title">Settings</string>
     <string name="section_home_button">Home button</string>
-    <string name="pref_redirect_home">Home button opens Yauncher</string>
+    <string name="pref_redirect_home">Home button opens Flauncher</string>
     <string name="pref_redirect_home_sub">Replaces the Amazon home screen (it may flash briefly)</string>
     <string name="pref_service">Accessibility service</string>
     <string name="status_active">Active</string>
     <string name="status_inactive">Off</string>
     <string name="service_ok">Running – the Home button is redirected</string>
     <string name="service_enable_hint">Press OK to switch it on</string>
-    <string name="pref_launch_on_wake">Show Yauncher after boot and standby</string>
+    <string name="pref_launch_on_wake">Show Flauncher after boot and standby</string>
     <string name="pref_launch_on_wake_sub">Instead of the Amazon home screen</string>
     <string name="action_open_amazon_home">Open Amazon home screen</string>
     <string name="action_open_amazon_home_sub">Stays until you open another app or press Back</string>
@@ -123,11 +123,11 @@
     <string name="service_off_hint">Accessibility service is off – open to switch it on</string>
     <string name="section_escape">Escape to Amazon home</string>
     <string name="pref_escape_long">Hold ⌂ Home</string>
-    <string name="pref_escape_long_sub">In Yauncher: switches to the Amazon home screen. Off: holding Home shows the quick settings panel instead.</string>
+    <string name="pref_escape_long_sub">In Flauncher: switches to the Amazon home screen. Off: holding Home shows the quick settings panel instead.</string>
     <string name="pref_escape_double">Press ⌂ Home twice</string>
     <string name="pref_escape_double_sub">Two presses about a second apart stay on the Amazon home screen.</string>
     <string name="pref_menu_lp">Hold ☰ Menu opens these settings</string>
-    <string name="pref_menu_lp_sub">Works in Yauncher and on all Amazon screens.</string>
+    <string name="pref_menu_lp_sub">Works in Flauncher and on all Amazon screens.</string>
     <string name="section_more">More</string>
     <string name="page_buttons">Remote buttons</string>
     <string name="page_buttons_sub">Point spare buttons (colour, number, YouTube, Netflix, ⊞ Apps …) to apps</string>
@@ -139,14 +139,14 @@
     <string name="pref_buttons_enabled">Use button mappings</string>
     <string name="pref_buttons_enabled_sub">Switches all mappings below on or off</string>
     <string name="section_fixed_buttons">Fixed actions</string>
-    <string name="slot_launcher">Open Yauncher</string>
+    <string name="slot_launcher">Open Flauncher</string>
     <string name="slot_amazon">Amazon home screen</string>
     <string name="slot_hint">OK: press the button to assign · ☰: reset</string>
     <string name="section_custom_buttons">Open apps</string>
     <string name="mapping_title">Open %1$s</string>
     <string name="mapping_add">Add mapping…</string>
     <string name="mapping_add_sub">Pick an app, then press the button that should open it</string>
-    <string name="buttons_explainer">Buttons with their own key code (colour, number, channel, ⏪ ⏯ ⏩) switch instantly. Branded buttons (YouTube, Netflix, Prime Video, ⊞ Apps, Live TV) open their app first; Yauncher then redirects, so the app may flash briefly. A branded button that only opens the Amazon home screen cannot be mapped.</string>
+    <string name="buttons_explainer">Buttons with their own key code (colour, number, channel, ⏪ ⏯ ⏩) switch instantly. Branded buttons (YouTube, Netflix, Prime Video, ⊞ Apps, Live TV) open their app first; Flauncher then redirects, so the app may flash briefly. A branded button that only opens the Amazon home screen cannot be mapped.</string>
     <string name="mapping_button">Button</string>
     <string name="mapping_button_sub">OK, then press the remote button</string>
     <string name="mapping_app">Opens</string>
@@ -179,7 +179,7 @@
     <string name="key_captions">Subtitles</string>
     <string name="key_settings">Settings button</string>
     <string name="key_bookmark">Bookmark</string>
-    <string name="loader_caption_loading">Opening Yauncher…</string>
+    <string name="loader_caption_loading">Opening Flauncher…</string>
     <string name="loader_caption_loading_app">Loading app…</string>
     <string name="loader_caption_ready">Ready</string>
     <string name="app_not_installed">%1$s is not installed</string>

@@ -5,16 +5,16 @@ plugins {
 }
 
 android {
-    namespace = "io.github.owbua.yauncher"
+    namespace = "io.github.owbua.flauncher"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.owbua.yauncher"
+        applicationId = "io.github.owbua.flauncher"
         // Fire OS 6 = API 25, Fire OS 7 = API 28, Fire OS 8 = API 30
         minSdk = 25
         targetSdk = 34
-        versionCode = 11
-        versionName = "0.6.0"
+        versionCode = 12
+        versionName = "0.7.0"
     }
 
     buildTypes {

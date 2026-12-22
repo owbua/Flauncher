@@ -3,10 +3,10 @@
 set -euo pipefail
 umask 077
 
-: "${YAUNCHER_KEYSTORE:?Set YAUNCHER_KEYSTORE to the private release keystore path}"
-: "${YAUNCHER_KEY_ALIAS:?Missing release alias}"
-: "${YAUNCHER_STORE_PASSWORD:?Missing keystore password}"
-export YAUNCHER_KEY_PASSWORD="${YAUNCHER_KEY_PASSWORD:-$YAUNCHER_STORE_PASSWORD}"
+: "${FLAUNCHER_KEYSTORE:?Set FLAUNCHER_KEYSTORE to the private release keystore path}"
+: "${FLAUNCHER_KEY_ALIAS:?Missing release alias}"
+: "${FLAUNCHER_STORE_PASSWORD:?Missing keystore password}"
+export FLAUNCHER_KEY_PASSWORD="${FLAUNCHER_KEY_PASSWORD:-$FLAUNCHER_STORE_PASSWORD}"
 
 unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
 signer="${APKSIGNER:-${ANDROID_HOME:-}/build-tools/35.0.0/apksigner}"
@@ -19,8 +19,8 @@ fi
 mkdir -p dist
 work=$(mktemp -d dist/.signing.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT
-"$signer" sign --ks "$YAUNCHER_KEYSTORE" --ks-key-alias "$YAUNCHER_KEY_ALIAS" \
-    --ks-pass env:YAUNCHER_STORE_PASSWORD --key-pass env:YAUNCHER_KEY_PASSWORD \
-    --out "$work/yauncher.apk" "$unsigned"
-"$signer" verify --verbose --print-certs "$work/yauncher.apk"
-mv "$work/yauncher.apk" dist/yauncher.apk
+"$signer" sign --ks "$FLAUNCHER_KEYSTORE" --ks-key-alias "$FLAUNCHER_KEY_ALIAS" \
+    --ks-pass env:FLAUNCHER_STORE_PASSWORD --key-pass env:FLAUNCHER_KEY_PASSWORD \
+    --out "$work/flauncher.apk" "$unsigned"
+"$signer" verify --verbose --print-certs "$work/flauncher.apk"
+mv "$work/flauncher.apk" dist/flauncher.apk

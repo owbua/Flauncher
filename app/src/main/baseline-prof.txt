@@ -1,2 +1,2 @@
-HSPLio/github/owbua/yauncher/**;->**(**)**
-Lio/github/owbua/yauncher/**;
+HSPLio/github/owbua/flauncher/**;->**(**)**
+Lio/github/owbua/flauncher/**;

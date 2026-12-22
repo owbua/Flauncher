@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Yauncher"
+rootProject.name = "Flauncher"
 include(":app")
