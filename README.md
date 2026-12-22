@@ -204,7 +204,7 @@ Flauncher does not log individual key codes, focused text or content description
 ## Bug reports
 
 Open an [issue](../../issues/new/choose) with your Fire TV model, Fire OS version and
-Flauncher version. **Settings → Log** shows what the Home button redirect did; read it
+Flauncher version. **Settings → Home button → Log** shows what the Home button redirect did; read it
 before you share it, because it lists the apps you opened.
 
 ## Licence

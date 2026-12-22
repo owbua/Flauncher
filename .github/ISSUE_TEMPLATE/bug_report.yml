@@ -44,7 +44,7 @@ body:
     attributes:
       label: Log (optional)
       description: >-
-        For Home button problems: Flauncher → Settings → Log, with detailed logging on.
+        For Home button problems: Flauncher → Settings → Home button → Log, with detailed logging on.
         The log lists app names and when you opened them. Remove anything you do not
         want to publish; issues are public.
       render: text
